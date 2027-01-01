@@ -2,58 +2,79 @@
 
 本文件记录「DeepSeek 语音输入」的版本发布历史。自 **v2.1.0** 起，浏览器扩展（Manifest V3）与 Tampermonkey 油猴脚本统一使用**同一个语义化版本号**；此前两者分轨（扩展 `1.x`，油猴脚本 `2.0.0`），在下文历史条目中分别标注。
 
-格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本 SemVer](https://semver.org/lang/zh-CN/)。
+格式参考 [Keep a Changelog 1.1.0](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本 SemVer 2.0.0](https://semver.org/spec/v2.0.0.html)。条目前缀标注适用形态：**【扩展】** Manifest V3 浏览器扩展、**【油猴】** Tampermonkey 脚本、**【共用】** 两端共有改动、**【工程】** 打包 / 测试 / CI / 文档等工程项。
+
+## [Unreleased]
+
+尚无。仓库推送并打出首个 tag 之后，发布前的改动在此累积；已发布版本的内容不再回填改写（SemVer 规则 3）。
 
 ## [2.1.0] - 2027-01-02
 
-**统一版本号发布**：浏览器扩展与 Tampermonkey 油猴脚本统一为 `2.1.0`（此前扩展 v1.1.0、油猴脚本 v2.0.0 分轨）。本版同时包含自 v1.1.0 以来尚未单独发版的全部改动。
+**统一版本号发布**：浏览器扩展与 Tampermonkey 油猴脚本统一为 `2.1.0`（此前扩展 v1.1.0、油猴脚本 v2.0.0 分轨）。两端代码各自独立实现、互不引用；统一版本号不代表不兼容变更。本版同时包含自 v1.1.0 以来尚未单独发版的全部改动。
 
 ### 新增
 
-- `CHANGELOG.md`（本文件），补齐仓库此前缺少的版本更新日志。
-- `测试/verify-pack.mjs` 新增「统一版本号门禁」：锁定 `EXPECTED_VERSION`，逐项校验 `extension/manifest.json`、`extension/shared/core.js`、`deepseek-voice.user.js`（`@version` 与 `const VERSION`）、`extension/options.html` 版本展示、`测试/ext-pack.ps1`、发布文档中的版本号一致，并校验 `dist/deepseek-voice-input-v<版本>.zip` 存在、包内文件与源码逐字节一致、包内 `manifest.json` 与 `shared/core.js` 版本正确、包内条目与打包白名单一致、`dist/SHA256.txt` 哈希与实际 zip 一致。
-- `extension/shared/selectors.js`（选择器策略）与 `extension/shared/layout.js`（布局适配层），覆盖移动端 / 平板 / 折叠屏形态与软键盘可视区；新增 `测试/ext-responsive-test.mjs` 响应式矩阵测试（58 条断言）。
+- 【工程】新增 `CHANGELOG.md`（本文件）。
+- 【工程】新增 `.github/RELEASE_TEMPLATE.md`：GitHub Release 正文可复用模板（变更分类、附件与 SHA-256、兼容性与渠道状态），每次发布按实际填写。
+- 【工程】扩展端新增 `extension/shared/selectors.js`（页面输入框 / 工具栏 / 发送按钮定位规则）与 `extension/shared/layout.js`（面板与按钮布局度量、锚点与视口夹取，覆盖手机 / 平板 / 折叠屏 / 软键盘）；新增 `测试/ext-responsive-test.mjs` 响应式矩阵测试。
+- 【扩展】【油猴】新增「自动 / 浅色 / 深色」三档主题选择：默认跟随系统 `prefers-color-scheme` 并实时响应切换，手动选择持久化保存；两端在各自代码内分别实现样式，档位与配色口径一致。
+- 【扩展】【油猴】新增可选的每日 GitHub 更新检查：
+  - 扩展端：manifest 新增 `alarms` 权限与 `https://api.github.com/*` 主机权限；后台 `chrome.alarms` 24 小时周期触发，`onInstalled` / `onStartup` 后做首检。
+  - 油猴端：新增 `@grant GM_xmlhttpRequest`、`@connect api.github.com`，页面打开时按 24 小时节流触发。
+  - 两端均读取公开仓库 `main` 的版本号与最新提交摘要做比对；同版本首次检查作为基线不提示，被「本次忽略」的提交不再提示；提示为非侵入式横幅，提供「去更新」「本次忽略」「不再提示」。
+- 【文档】新增 `docs/项目总说明.md`（仓库总览与发布流程）、`docs/扩展实现说明.md`、`docs/油猴脚本实现说明.md`，以及根目录 `项目说明-审核与实现逻辑.md`（六份审计报告问题 → 整改 → 验证对照表）。
 
 ### 变更
 
-- 版本号统一升级为 `2.1.0`：`extension/manifest.json`、`extension/shared/core.js`、`deepseek-voice.user.js`、`extension/options.html`（设置页显示 `v2.1.0`）、`测试/ext-pack.ps1`、`测试/ext-unit-test.mjs`、`测试/ext-e2e-test.mjs`、`测试/ext-screenshot.mjs`、`README.md`、`PRIVACY.md`、`NOTICE.md`、`使用说明-油猴版.md`、`发布资料/扩展版使用说明.md`、`发布资料/Edge加载项上架资料.md`。
-- 测试脚本改为从 `extension/manifest.json` 动态读取版本号做断言（不再硬编码），下次发版无需逐处改测试字面量。
-- 预览截图（`预览/` 4 张 1280×800 PNG）按 v2.1.0 重新生成；`发布资料/Edge加载项上架资料.md` 6.2 素材尺寸/大小表同步更新。
-- `dist/` 新增 `deepseek-voice-input-v2.1.0.zip` 并更新 `dist/SHA256.txt`；`v1.1.0.zip`、`v1.0.0.zip` 保留为历史包。
-- 分层许可自 2027-01-01 起生效：代码 Apache-2.0，文档与预览素材 CC BY 4.0（详见 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`）；v2.1.0 为当前分层许可下的首个统一版本发布包。
+- 【工程】版本号统一为 `2.1.0`，并在 `extension/manifest.json`、`extension/shared/core.js`、`deepseek-voice.user.js`（`@version` 与 `const VERSION`）、`extension/options.html`、`测试/ext-pack.ps1`、各测试脚本与发布文档中保持一致；由 `测试/verify-pack.mjs` 门禁逐项比对。
+- 【工程】预览截图（`预览/` 深色 4 张 + 浅色 4 张，1280×800 PNG）按 v2.1.0 重新生成；`发布资料/Edge加载项上架资料.md` 素材尺寸 / 大小表同步更新。
+- 【工程】`dist/` 新增 `deepseek-voice-input-v2.1.0.zip` 并更新 `dist/SHA256.txt`；`v1.1.0.zip`、`v1.0.0.zip` 保留为历史包。
+- 【工程】分层许可自 2027-01-01 起生效：代码 Apache-2.0，文档与预览素材 CC BY 4.0（详见 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`）；v2.1.0 为该分层许可下的首个统一版本发布包。
+- 【工程】E2E / 截图脚本改为跨平台（Windows / macOS / Linux）：环境变量 `DSV_BROWSER` 可指定 Chromium / Chrome for Testing / Chrome / Edge；新增 `测试/browser-utils.mjs` 统一浏览器探测与进程结束逻辑。
 
 ### 修复
 
-- 讯飞错误码提示全面校正：`ERROR_TEXT`（`extension/shared/core.js` 与 `deepseek-voice.user.js`）逐条照录科大讯飞官方《语音听写（流式版）WebAPI 文档》错误码表原文（33 行 34 个错误码，提示格式「讯飞错误 <code>：<错误描述>。处理方式：<处理方式>」），修正此前 10313（appid为空）、11200、11201、10700、10005 等 10 条错位或自编文案；`测试/ext-unit-test.mjs` 第 6 项断言两份错误码表逐条全等。官方原文笔误亦照录（如 11200 处理方式「查看当前套餐用量是否已到上线」、11202 错误描述「秒级流控超限」）。
-- 归属与元数据修正（D-1）：`@author Gideon Wang (gideonwj)`、`@namespace gideonwj.deepseek-voice-input`，旧产品名文案与本机绝对路径清理，`verify-pack.mjs` 增加归属/元数据扫描。
+- 【共用】讯飞动态修正：中文（zh_cn）听写首帧 `business` 按官方协议携带 `dwa:"wpgs"`，结果解析按返回的 `pgs`（apd/rpl）与 `rg` 闭区间做替换 / 回填，最终文本以服务端动态修正为准；英文（en_us）不携带该参数。两端各自实现累加器（按 `sn` 映射、缺字段容错），协议契约一致、代码独立。
+- 【共用】音频采集改为 AudioWorklet：弃用已废弃的 `ScriptProcessorNode` + `gain=0` 静音驱动 hack，改用 AudioWorklet 处理器 `dsv-pcm-capture`（1024 帧聚块，输出保持静音、不回放）；扩展端为独立 worklet 模块文件，油猴端为内嵌源码经 Blob URL 加载。两端发送帧仍为 1280 字节 / 40 ms @16 kHz。
+- 【共用】密钥回填与可见性：扩展设置页、扩展右键面板、油猴面板三项密钥输入框默认 `password` 类型，带「显示 / 隐藏」切换，关闭 / 保存 / 重开后重置为隐藏；README / PRIVACY（中英文）补充明文存储风险、可读主体与使用建议。
+- 【共用】界面刷新监听优化：主刷新从每秒 `setInterval` 改为 `MutationObserver` + `ResizeObserver` + `IntersectionObserver` + `requestAnimationFrame` 合并，保留 5 秒低频兜底；页面隐藏暂停、恢复可见补刷，SPA 重挂载与内嵌按钮重挂保持有效。
+- 【共用】讯飞错误码提示校正：错误码表逐条照录科大讯飞官方《语音听写（流式版）WebAPI 文档》错误码原文（提示格式「讯飞错误 `<code>`：<错误描述>。处理方式：<处理方式>」），修正此前错位或自编的文案；官方原文笔误亦照录。
+- 【工程】归属与元数据修正（D-1）：`@author Gideon Wang (gideonwj)`、自有 `@namespace`；旧产品名文案与本机绝对路径清理，`verify-pack.mjs` 增加归属 / 元数据扫描。
+- 【工程】打包一致性加固：`verify-pack.mjs` 比对发行包与源码时对文本文件归一化 CRLF/LF 行尾（二进制文件仍逐字节比对）；E2E 音频时长断言改为先等待 mock 讯飞实际收到 >0.5 秒 PCM 再点「完成」，消除跨平台 / 慢机时序抖动。
 
-### 验证
+### 安全
 
-- 2027-01-02 审查修订后复核（Windows 无头 Edge）：`node 测试/unit-test.mjs`（11/11）、`node 测试/ext-unit-test.mjs`（35/35）、`node 测试/e2e-test.mjs`（34/34）、`node 测试/ext-e2e-test.mjs`（81/81）、`node 测试/ext-responsive-test.mjs`（58/58）、`node 测试/verify-pack.mjs` 全部通过；`dist/deepseek-voice-input-v2.1.0.zip` 已重新打包（含 `shared/pcm-worklet.js` 与根目录三份许可文件）并通过 SHA256 校验。
-- 2027-01-02 审查修订后复核（Linux 云主机，Node 22.24 + Chromium 146.0.7680.31，不依赖 PowerShell/Edge）：`unit-test.mjs`（11/11）、`ext-unit-test.mjs`（35/35）、`e2e-test.mjs`（34/34）、`ext-e2e-test.mjs`（81/81）、`ext-responsive-test.mjs`（58/58）、`verify-pack.mjs` 全部通过，`ext-screenshot.mjs` 与 `screenshot.mjs` 可正常生成 1280×800 截图。真实页面核验：Chromium 可打开 `https://chat.deepseek.com/` 并跳转到 `/sign_in` 登录页，内容脚本输出 `[DeepSeek语音] v2.1.0 已加载` 并挂载 `#dsv-root`；因未登录、页面无聊天输入框，内嵌麦克风未挂载，未在云主机进行真实账号识别（待本机登录态真机复测）。
+- 【共用】测试与状态回传桥不回传 APIKey / APISecret 明文：只回传字段类型、长度与填充状态，快照断言不含密钥原文；真实密钥只经环境变量传入真机校验脚本，不落盘、不进仓库。
+- 【工程】源码文件补齐 Apache-2.0 许可头与版权行；发行 zip 根目录纳入 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`，由 `verify-pack.mjs` 校验。
+- 【共用】扩展不加载远程代码；更新检查只读取公开仓库的版本号与提交摘要，不下载、不执行任何远程代码；请求不含密钥、音频或聊天内容。
 
-### 2027-01-02 审查修订
+### 测试与验收（2027-01-02）
 
-> 同一版本号 `2.1.0` 下的审查后修订，未发新版本；以下条目对应本次代码 / 文档审查发现的问题。
+| 测试 | 文件 | 结果 |
+| --- | --- | --- |
+| 油猴单元测试 | `测试/unit-test.mjs` | 19/19 通过 |
+| 油猴端到端测试 | `测试/e2e-test.mjs` | 56/56 通过 |
+| 扩展单元测试 | `测试/ext-unit-test.mjs` | 44/44 通过 |
+| 扩展端到端测试 | `测试/ext-e2e-test.mjs` | 108/108 通过 |
+| 响应式矩阵（手机 / 平板 / 折叠屏 / 软键盘） | `测试/ext-responsive-test.mjs` | 58/58 通过 |
+| 打包一致性门禁 | `测试/verify-pack.mjs` | 通过（manifest / 加载顺序 / 权限基线 / 分层许可 / 归属元数据 / 版本号与发行包 SHA-256 一致） |
 
-- **讯飞动态修正**：中文（zh_cn）听写首帧 `business` 按官方协议携带 `dwa:"wpgs"`，按返回的 `pgs`（apd/rpl）与 `rg` 闭区间做替换 / 回填，最终文本以服务端动态修正为准；英文（en_us）不携带该参数；错误码仍照录官方 34 码。
-- **音频采集改为 AudioWorklet**：弃用已废弃的 `ScriptProcessorNode` + `gain=0` 静音 hack，改用 AudioWorklet 处理器 `dsv-pcm-capture`；两端统一下采样帧长 1024 帧（16 kHz 下 64 ms），40 ms（1280 B）分帧 / 发送不变，输出保持静音、不回放。
-- **密钥存储披露与输入框**：扩展存 `chrome.storage.local`、油猴优先 `GM_setValue`（`localStorage` 兜底），均为明文 JSON、未加密、未接系统钥匙串；README / PRIVACY（中英文）补充明文风险、可读主体与使用建议；三端设置面板三项密钥默认 `password` 输入，带「显示 / 隐藏」切换，关闭 / 保存后重置为隐藏。
-- **界面刷新监听优化**：主刷新从每秒 `setInterval` 改为 `MutationObserver` + `ResizeObserver` + `IntersectionObserver` + `requestAnimationFrame` 合并，保留 5 秒低频兜底；页面隐藏暂停、恢复可见刷新，SPA 重挂载与内嵌按钮重挂保持有效。
-- **跨平台测试与 CI**：E2E / 截图脚本改为跨平台（Windows / macOS / Linux），环境变量 `DSV_BROWSER` 可指定 Chromium / Chrome for Testing / Chrome / Edge；新增 GitHub Actions CI（`.github/workflows/ci.yml`）在 ubuntu 运行全量测试。`verify-pack.mjs` 比对发行包内文本文件时忽略 CRLF/LF 行尾差异（二进制文件仍逐字节比对），E2E 的音频时长断言改为先等待 mock 讯飞实际收到 >0.5 秒 PCM 再点「完成」，避免 Windows 打包 / Linux 检出或慢机下的时序抖动。
-- **许可落地**：`extension/**`、测试脚本、油猴脚本源文件顶部加 Apache-2.0 许可头；`dist/deepseek-voice-input-v2.1.0.zip` 根目录纳入 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`，由 `verify-pack.mjs` 校验。
-- **文档勘误**：油猴 E2E 加载脚本更正为 `deepseek-voice.user.js`（原误写 `ui-tail.js`）；许可清单删除不存在的 `docs/**`；NOTICE 历史包表述更正（旧包未内嵌许可文本）；目录结构补齐 `测试/browser-utils.mjs`、`.github/workflows/ci.yml`、`extension/shared/pcm-worklet.js` 等实际文件。
+- **Windows 本机（无头 Edge）：** 上表全部计数通过。发行包 `dist/deepseek-voice-input-v2.1.0.zip`，79,759 字节，SHA-256 `945f062100d61bb47a1148d9726d9c560a608f1e8ecab5fef616b669f10bd7f0`。
+- **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过，计数与上表一致；`verify-pack.mjs` 通过，zip 字节数与 SHA-256 与 Windows 包一致。油猴 E2E 在 Linux 首次运行曾因刷新后沿用旧麦克风坐标导致右键未打开面板，已修正为刷新后重取麦克风坐标，重跑全过。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
+- **真实页面核验（云主机 Chromium）：** 打开 `https://chat.deepseek.com/` 后 302 跳转 `/sign_in`，页面标题 `DeepSeek - Into the Unknown`，内容脚本已加载、`#dsv-root` 已挂载；登录页无聊天输入框（textarea / contenteditable 数量为 0），内联麦克风未挂载。本次未登录、未使用真实讯飞密钥识别，真机登录后全流程录音 / 写词 / 取消 / 自动发送仍待本地真机完成。
+- **CI 与预览：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发。Linux 字体渲染字节数与 Windows 不同，仓库 `预览/` 截图仍以 Windows 产物为准，未混入 Linux 截图大小。
+- 真机真实页面录音、真实密钥识别与商店实拍截图尚未完成，详见根目录 `项目说明-审核与实现逻辑.md` 的未实施边界。
 
 ## [2.0.0]（油猴脚本） - 2027-01-01
 
-- 油猴脚本改为**内嵌式语音输入界面**：输入框右下角工具栏内嵌麦克风按钮（`#dsv-inline-mic`），替换旧版 v1.0.1 悬浮球 + 白气泡。
+- 油猴脚本改为**内嵌式语音输入界面**：输入框工具栏内嵌麦克风按钮，替换旧版 v1.0.1 悬浮球 + 白气泡。
 - 识别文字实时流入输入框（保留原有文字与光标位置）；暗色声波胶囊（声波动画、计时、取消 / 完成 / 设置）；`Alt+M` 开始结束、`Esc` 取消并还原原文；右键麦克风打开暗色设置面板。
 - 讯飞鉴权（HMAC-SHA256）、16k/16bit 单声道 PCM、40ms/1280B 分帧、`status 0→1→2` 协议保持不变。
 
 ## [1.1.0]（浏览器扩展） - 2027-01-01
 
 - 新增设置页「第一步：授权麦克风」卡片（状态徽标 + 授权按钮），右键设置面板新增权限状态行与「去授权 / 设置页」按钮；未授权时点麦克风给出引导并自动打开设置页。
-- 启动提速：页面加载 / 输入框聚焦预热后台与离屏文档（不碰麦克风）；点击即显示「正在听…」；麦克风采集与讯飞建连并行；握手期间缓冲的 PCM 连接成功后立即补发；采集缓冲 4096 → 2048 采样。
+- 启动提速：页面加载 / 输入框聚焦预热后台与离屏文档（不碰麦克风）；点击即显示「正在听…」；麦克风采集与讯飞建连并行；握手期间缓冲的 PCM 连接成功后立即补发。
 - 关闭标签页 / 刷新页面立即取消会话并释放麦克风与讯飞连接；握手阶段取消立即清理定时器。
 - 自动发送不谎报：校验输入框是否真的被清空，否则降级提示「已填入输入框，请手动按回车发送」。
 - 输入框写入更稳：校验输入框仍在页面且内容一致，用户中途改字或页面重渲染替换输入框时写当前输入框，不覆盖用户新输入；中文输入法组合输入期间延迟写入。
@@ -65,3 +86,7 @@
 - 输入框内嵌麦克风按钮；识别文字实时流入输入框；暗色声波胶囊（计时、声波动画、完成 / 取消 / 设置）。
 - 完成 / 再点麦克风 / `Alt+M` / 静音自动结束；`✕` / `Esc` 取消还原。
 - 扩展设置页：密钥填写、语言、静音时长、自动发送、测试连接、保存；密钥仅存 `chrome.storage.local`；无远程代码、无遥测、无广告。
+
+---
+
+> Compare 链接：首个版本 tag 打出后，按 Keep a Changelog 惯例在章节标题下补 `上一 tag...本 tag` 的 GitHub 差异区间链接；本仓库目前尚未推送、无任何 tag，暂不填写可点链接。

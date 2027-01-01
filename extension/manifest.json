@@ -5,10 +5,11 @@
   "version": "2.1.0",
   "description": "在 DeepSeek 网页版输入框内嵌麦克风按钮，调用讯飞语音听写实时把说话转成文字并流入输入框，支持完成、取消、快捷键与静音自动结束，密钥只保存在本机浏览器。",
   "minimum_chrome_version": "109",
-  "permissions": ["storage", "offscreen"],
+  "permissions": ["storage", "offscreen", "alarms"],
   "host_permissions": [
     "https://chat.deepseek.com/*",
-    "https://iat-api.xfyun.cn/*"
+    "https://iat-api.xfyun.cn/*",
+    "https://api.github.com/*"
   ],
   "icons": {
     "16": "icons/16.png",

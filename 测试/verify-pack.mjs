@@ -172,8 +172,9 @@ if (iSel >= 0 && iLay >= 0) {
 if (csList.length !== 1) bad('content_scripts 条目数变化，请复核注入范围');
 
 // ---- 6. 权限最小化基线（新增权限必须显式改这里并说明理由） ----
-const EXPECTED_PERMISSIONS = ['storage', 'offscreen'];
-const EXPECTED_HOSTS = ['https://chat.deepseek.com/*', 'https://iat-api.xfyun.cn/*'];
+// 2.1.0：新增 alarms（每日更新检查）、offscreen（麦克风采集）；host_permissions 新增 api.github.com（更新检查）。
+const EXPECTED_PERMISSIONS = ['alarms', 'offscreen', 'storage'];
+const EXPECTED_HOSTS = ['https://api.github.com/*', 'https://chat.deepseek.com/*', 'https://iat-api.xfyun.cn/*'];
 const EXPECTED_MATCHES = ['https://chat.deepseek.com/*'];
 function sortedArr(v) { return (Array.isArray(v) ? v : []).slice().sort(); }
 function expectEqual(label, actual, expected) {
@@ -295,6 +296,13 @@ else {
   else if (!/Gideon Wang/.test(mAuthor[1]) || !/gideonwj/.test(mAuthor[1])) bad('deepseek-voice.user.js 的 @author 应为真实作者 Gideon Wang (gideonwj)');
   if (!mNamespace) bad('deepseek-voice.user.js 缺少 @namespace 元数据');
   else if (LEGACY_NS_RE.test(mNamespace[1]) || !/^gideonwj\./.test(mNamespace[1])) bad('deepseek-voice.user.js 的 @namespace 应为自有命名空间（gideonwj.*），不得沿用旧命名');
+  // 2.1.0 每日更新检查基线：油猴端必须允许 GM_xmlhttpRequest 并可跨域访问 api.github.com
+  for (const directive of [
+    { re: /^\/\/\s*@grant\s+GM_xmlhttpRequest\s*$/m, label: '@grant GM_xmlhttpRequest' },
+    { re: /^\/\/\s*@connect\s+api\.github\.com\s*$/m, label: '@connect api.github.com' },
+  ]) {
+    if (!directive.re.test(header)) bad(`deepseek-voice.user.js 缺少 ${directive.label}（每日更新检查需要）`);
+  }
 }
 const attributionHits = [];
 (function scanAttributionTexts(dir, rel) {

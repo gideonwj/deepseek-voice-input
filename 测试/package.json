@@ -10,6 +10,7 @@
     "test:e2e:ext": "node ext-e2e-test.mjs",
     "test:responsive": "node ext-responsive-test.mjs",
     "test:screenshot": "node ext-screenshot.mjs",
+    "test:screenshot:user": "node screenshot.mjs",
     "test": "node unit-test.mjs && node ext-unit-test.mjs && node verify-pack.mjs"
   },
   "dependencies": {

@@ -28,16 +28,57 @@ const inApiSecret = $('in-apisecret');
 const inLang = $('in-lang');
 const inEos = $('in-eos');
 const inAutoSend = $('in-autosend');
+const inTheme = $('in-theme');
+const inUpdateCheck = $('in-update-check');
 const btnTest = $('btn-test');
 const btnSave = $('btn-save');
+const btnUpdateCheck = $('btn-update-check');
 const testResult = $('test-result');
 const saveTip = $('save-tip');
 const micStatusEl = $('mic-status');
 const micDesc = $('mic-desc');
 const micTip = $('mic-tip');
 const btnMicAuth = $('btn-mic-auth');
+const updateStatus = $('update-status');
+const updateBanner = $('update-banner');
+const updateTitle = $('update-title');
+const updateBody = $('update-body');
+const updateGo = $('update-go');
+const updateIgnore = $('update-ignore');
+const updateDisable = $('update-disable');
 
 let config = Object.assign({}, DSV.DEFAULT_CONFIG);
+let updateState = null;
+let systemDark = false;
+let darkMql = null;
+
+function systemDarkNow() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+  catch (e) { return false; }
+}
+
+function applyTheme() {
+  const resolved = DSV.resolveTheme(config.theme, systemDark);
+  document.documentElement.dataset.theme = resolved;
+}
+
+function renderUpdateBanner() {
+  const st = updateState;
+  const show = !!(config.updateCheck && st && st.available && st.sha && st.ignoredSha !== st.sha);
+  updateBanner.hidden = !show;
+  if (show) {
+    updateTitle.textContent = st.version ? ('发现新版本 v' + st.version) : '发现新版本';
+    updateBody.textContent = st.message || '';
+    updateGo.href = st.url || DSV.REPO_URL;
+  }
+}
+
+async function loadUpdateState() {
+  try {
+    const got = await chrome.storage.local.get(DSV.UPDATE_STATE_KEY);
+    updateState = (got && got[DSV.UPDATE_STATE_KEY]) || null;
+  } catch (e) { updateState = null; }
+}
 
 /* ---------- 第一步：授权麦克风 ----------
  * MV3 的 offscreen 文档不能弹出权限提示；只有在可见的扩展页面（本页）用一次 getUserMedia，
@@ -148,6 +189,11 @@ function fillForm() {
   inLang.value = config.language || 'zh_cn';
   inEos.value = String(config.eos || 3000);
   inAutoSend.checked = !!config.autoSend;
+  inTheme.value = DSV.normalizeTheme(config.theme);
+  inUpdateCheck.checked = !!config.updateCheck;
+  applyTheme();
+  renderUpdateBanner();
+  renderUpdateStatus();
   resetSecretToggles();
 }
 
@@ -160,6 +206,9 @@ function readForm() {
     eos: parseInt(inEos.value, 10) || 3000,
     autoSend: !!inAutoSend.checked,
     endpoint: config.endpoint || '',
+    updateApiBase: config.updateApiBase || '',
+    theme: DSV.normalizeTheme(inTheme.value),
+    updateCheck: !!inUpdateCheck.checked,
   };
 }
 
@@ -184,6 +233,50 @@ document.querySelectorAll('.toggle').forEach((btn) => {
   });
 });
 
+/* ---------- 主题：下拉即时预览；auto 时跟随系统实时切换 ---------- */
+inTheme.addEventListener('change', () => {
+  document.documentElement.dataset.theme = DSV.resolveTheme(inTheme.value, systemDark);
+});
+
+function renderUpdateStatus() {
+  if (!config.updateCheck) { updateStatus.textContent = '已关闭每日更新检查'; return; }
+  if (updateState && updateState.lastSuccessAt) {
+    updateStatus.textContent = '上次检查：' + new Date(updateState.lastSuccessAt).toLocaleString();
+  } else {
+    updateStatus.textContent = '';
+  }
+}
+
+// 立即检查更新：经 background 向 GitHub 拉取；失败保持静默，不弹错误
+btnUpdateCheck.addEventListener('click', async () => {
+  updateStatus.textContent = '正在检查…';
+  try {
+    const r = await chrome.runtime.sendMessage({ type: 'dsv:checkUpdate', force: true });
+    if (r && r.state) updateState = r.state;
+    await loadUpdateState();
+    renderUpdateBanner();
+  } catch (e) { /* 静默：不提示网络/解析错误 */ }
+  renderUpdateStatus();
+});
+
+// 本次忽略：记下 ignoredSha，同 sha 不再提示
+updateIgnore.addEventListener('click', () => {
+  if (!updateState || !updateState.sha) return;
+  const next = Object.assign({}, updateState, { available: false, ignoredSha: updateState.sha });
+  updateState = next;
+  chrome.storage.local.set({ [DSV.UPDATE_STATE_KEY]: next }).catch(() => {});
+  renderUpdateBanner();
+});
+
+// 不再提示：关闭每日更新检查（保存到配置），隐藏横幅
+updateDisable.addEventListener('click', () => {
+  config = Object.assign({}, config, { updateCheck: false });
+  chrome.storage.local.set({ [DSV.CFG_KEY]: config }).catch(() => {});
+  inUpdateCheck.checked = false;
+  renderUpdateBanner();
+  renderUpdateStatus();
+});
+
 btnSave.addEventListener('click', async () => {
   const draft = readForm();
   saveTip.hidden = true;
@@ -197,6 +290,9 @@ btnSave.addEventListener('click', async () => {
     await chrome.storage.local.set({ [DSV.CFG_KEY]: draft });
     config = Object.assign({}, draft);
     resetSecretToggles();
+    applyTheme();
+    renderUpdateBanner();
+    renderUpdateStatus();
     saveTip.hidden = false;
     saveTip.textContent = '设置已保存，回到 DeepSeek 页面即可直接使用麦克风（已打开的页面会即时生效，无需刷新）。';
     testResult.hidden = true;
@@ -234,8 +330,37 @@ btnTest.addEventListener('click', async () => {
   btnTest.textContent = oldText;
 });
 
+// 配置 / 更新状态在其他页面或后台变更时即时同步
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (changes[DSV.CFG_KEY]) {
+    const next = changes[DSV.CFG_KEY].newValue;
+    config = Object.assign({}, DSV.DEFAULT_CONFIG, (next && typeof next === 'object') ? next : {});
+    inTheme.value = DSV.normalizeTheme(config.theme);
+    inUpdateCheck.checked = !!config.updateCheck;
+    applyTheme();
+    renderUpdateBanner();
+    renderUpdateStatus();
+  }
+  if (changes[DSV.UPDATE_STATE_KEY]) {
+    updateState = changes[DSV.UPDATE_STATE_KEY].newValue || null;
+    renderUpdateBanner();
+  }
+});
+
 (async function init() {
+  systemDark = systemDarkNow();
+  try {
+    darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => {
+      systemDark = !!darkMql.matches;
+      if (DSV.normalizeTheme(config.theme) === 'auto') applyTheme();
+    };
+    if (darkMql.addEventListener) darkMql.addEventListener('change', onChange);
+    else if (darkMql.addListener) darkMql.addListener(onChange);
+  } catch (e) { /* 不支持时按当前结果固定 */ }
   await loadConfig();
+  await loadUpdateState();
   fillForm();
   await initMicPermission();
 })();

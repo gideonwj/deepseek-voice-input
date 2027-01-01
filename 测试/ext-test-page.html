@@ -65,6 +65,7 @@
       rect: (id) => rpc('rect', id),
       q: (sel, prop) => rpc('q', sel, prop ? { prop } : null),
       attr: (sel, name) => rpc('attr', sel, { name }),
+      set: (sel, value) => rpc('set', { sel, value }),
     };
     window.__dsvRect = (id) => rpc('rect', id);
     window.__dsvState = () => rpc('state').then((s) => s ? Object.assign({}, s, { inlineMicParentId: s.inlineMicParentId || '', at: Date.now() - t0 }) : s);

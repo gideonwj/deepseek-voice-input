@@ -209,4 +209,164 @@ await ok('IAT_DWA / WORKLET 常量与 buildBusinessParams / createResultAccumula
   assert.equal(typeof us.createResultAccumulator, 'function');
 });
 
+// 12. normalizeTheme：合法取值直通；null/undefined/''/非法值回落 'auto'
+await ok('normalizeTheme 合法直通，非法/空值回落 auto', () => {
+  assert.equal(us.normalizeTheme('auto'), 'auto');
+  assert.equal(us.normalizeTheme('light'), 'light');
+  assert.equal(us.normalizeTheme('dark'), 'dark');
+  assert.equal(us.normalizeTheme(null), 'auto');
+  assert.equal(us.normalizeTheme(undefined), 'auto');
+  assert.equal(us.normalizeTheme(''), 'auto');
+  assert.equal(us.normalizeTheme('purple'), 'auto');
+  assert.deepEqual(us.THEMES, ['auto', 'light', 'dark']);
+});
+
+// 13. resolveTheme：auto 跟随系统；手动 light/dark 不随系统；非法偏好按 auto
+await ok('resolveTheme：auto 跟随 systemDark，手动 light/dark 固定返回', () => {
+  assert.equal(us.resolveTheme('auto', true), 'dark');
+  assert.equal(us.resolveTheme('auto', false), 'light');
+  assert.equal(us.resolveTheme('light', true), 'light');
+  assert.equal(us.resolveTheme('light', false), 'light');
+  assert.equal(us.resolveTheme('dark', true), 'dark');
+  assert.equal(us.resolveTheme('dark', false), 'dark');
+  assert.equal(us.resolveTheme('weird', true), 'dark');
+  assert.equal(us.resolveTheme('weird', false), 'light');
+});
+
+// 14. compareVersions：去前导 v，按主次修订比较；相等 0 / 高 1 / 低 -1
+await ok('compareVersions 数字段比较（含 v 前缀、10>9、补齐段）', () => {
+  assert.equal(us.compareVersions('2.1.2', '2.1.0'), 1);
+  assert.equal(us.compareVersions('2.1.0', '2.1.2'), -1);
+  assert.equal(us.compareVersions('2.1.0', '2.1.0'), 0);
+  assert.equal(us.compareVersions('v2.1.0', '2.1.0'), 0);
+  assert.equal(us.compareVersions('2.2.0', '2.1.9'), 1);
+  assert.equal(us.compareVersions('1.10.0', '1.9.0'), 1);
+  assert.equal(us.compareVersions('2.1', '2.1.0'), 0);
+  assert.equal(us.compareVersions('', '2.1.0'), -1);
+  assert.equal(us.compareVersions(undefined, '0.0.0'), 0);
+});
+
+// 15. decodeBase64Utf8：ASCII 与中文 UTF-8 均正确解码，去空白
+await ok('decodeBase64Utf8 解码 ASCII 与中文 UTF-8（含空白去除）', () => {
+  const ascii = Buffer.from('hello', 'utf8').toString('base64');
+  assert.equal(us.decodeBase64Utf8(ascii), 'hello');
+  const zh = Buffer.from('你好，世界', 'utf8').toString('base64');
+  assert.equal(us.decodeBase64Utf8(zh), '你好，世界');
+  const withWs = ' ' + zh.slice(0, 8) + '\n ' + zh.slice(8) + ' ';
+  assert.equal(us.decodeBase64Utf8(withWs), '你好，世界');
+  assert.equal(us.decodeBase64Utf8(null), '');
+});
+
+// 16. parseGitHubCommit：合法字段抽取；html_url 缺省回落 REPO_URL；sha/message/date 非法抛错
+await ok('parseGitHubCommit 解析合法提交并对非法 sha/空 message 抛错', () => {
+  const json = {
+    sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+    html_url: 'https://github.com/gideonwj/deepseek-voice-input/commit/a1b2c3d',
+    commit: {
+      message: 'fix: 修复设置面板主题切换\n\n多行正文不应进入标题',
+      committer: { date: '2027-01-02T08:00:00Z' },
+      author: { date: '2027-01-02T07:00:00Z' },
+    },
+  };
+  const r = us.parseGitHubCommit(json);
+  assert.equal(r.sha, 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678');
+  assert.equal(r.message, 'fix: 修复设置面板主题切换');
+  assert.equal(r.url, json.html_url);
+  assert.equal(r.date, '2027-01-02T08:00:00Z');
+
+  // 缺 html_url → 回落 REPO_URL；缺 committer.date → 取 author.date
+  const fallback = us.parseGitHubCommit({
+    sha: '0123456789abcdef',
+    commit: { message: 'chore: 提交', author: { date: '2027-01-01T00:00:00Z' } },
+  });
+  assert.equal(fallback.url, us.REPO_URL);
+  assert.equal(fallback.date, '2027-01-01T00:00:00Z');
+
+  // 超长 message 截断到 140 字
+  const longMsg = 'x'.repeat(200);
+  const longR = us.parseGitHubCommit({ sha: 'abc1234def567890', commit: { message: longMsg } });
+  assert.equal(longR.message.length, 140);
+
+  assert.throws(() => us.parseGitHubCommit({ sha: 'short', commit: { message: 'x' } }));
+  assert.throws(() => us.parseGitHubCommit({ sha: 'zzzzzzzz', commit: { message: 'x' } }));
+  assert.throws(() => us.parseGitHubCommit({ sha: 'abc1234', commit: { message: '  ' } }));
+  assert.throws(() => us.parseGitHubCommit(null));
+});
+
+// 17. parseGitHubManifestVersion：contents API base64 解码 / 直给 version；去 v；非法抛错
+await ok('parseGitHubManifestVersion 解码 contents API 与直给版本，非法抛错', () => {
+  const manifest = Buffer.from(JSON.stringify({ version: 'v2.1.2' }), 'utf8').toString('base64');
+  assert.equal(us.parseGitHubManifestVersion({ content: manifest }), '2.1.2');
+  assert.equal(us.parseGitHubManifestVersion({ version: '2.1.0' }), '2.1.0');
+  assert.equal(us.parseGitHubManifestVersion({ version: 'v2.1.0' }), '2.1.0');
+  assert.throws(() => us.parseGitHubManifestVersion({ content: Buffer.from('not-json', 'utf8').toString('base64') }));
+  assert.throws(() => us.parseGitHubManifestVersion({ version: '' }));
+  assert.throws(() => us.parseGitHubManifestVersion({}));
+  assert.throws(() => us.parseGitHubManifestVersion(null));
+});
+
+// 18. evaluateUpdate：版本更高 / 同版本首检基线 / 同版本 sha 变了 / 已忽略 / 状态字段映射
+await ok('evaluateUpdate 覆盖版本更高、同版本基线、sha 变动、忽略与字段回退', () => {
+  const now = 1735820000000;
+  const remote = { sha: 'aaa111bbb222', version: '2.1.2', message: 'fix: 更新', url: 'https://github.com/x/commit/aaa', date: '2027-01-02T08:00:00Z' };
+
+  // 版本更高 → 提示，未忽略
+  let r = us.evaluateUpdate('2.1.0', {}, remote, now);
+  assert.equal(r.hasUpdate, true);
+  assert.equal(r.ignored, false);
+  assert.equal(r.state.available, true);
+  assert.equal(r.state.lastAttemptAt, now);
+  assert.equal(r.state.lastSuccessAt, now);
+  assert.equal(r.state.lastSeenSha, remote.sha);
+  assert.equal(r.state.ignoredSha, '');
+  assert.equal(r.state.version, '2.1.2');
+  assert.equal(r.state.message, 'fix: 更新');
+  assert.equal(r.state.url, remote.url);
+  assert.equal(r.state.date, remote.date);
+
+  // 同版本 + prev.lastSeenSha 为空 → 首检基线，不提示
+  r = us.evaluateUpdate('2.1.0', { lastSeenSha: '' }, { sha: 'ccc333', version: '2.1.0', message: 'x' }, now);
+  assert.equal(r.hasUpdate, false);
+  assert.equal(r.state.available, false);
+
+  // 同版本 + sha 改变 → 提示
+  r = us.evaluateUpdate('2.1.0', { lastSeenSha: 'oldsha0000000000' }, { sha: 'newsha11111111', version: '2.1.0', message: 'y' }, now);
+  assert.equal(r.hasUpdate, true);
+  assert.equal(r.state.available, true);
+
+  // 同版本 + sha 未变 → 不提示
+  r = us.evaluateUpdate('2.1.0', { lastSeenSha: 'same1111111111' }, { sha: 'same1111111111', version: '2.1.0' }, now);
+  assert.equal(r.hasUpdate, false);
+
+  // 已忽略同 sha → 不提示
+  r = us.evaluateUpdate('2.1.0', { lastSeenSha: 'aaa111bbb222', ignoredSha: 'aaa111bbb222' }, remote, now);
+  assert.equal(r.ignored, true);
+  assert.equal(r.hasUpdate, true);
+  assert.equal(r.state.available, false);
+  assert.equal(r.state.ignoredSha, 'aaa111bbb222');
+
+  // 更高版本但被忽略的是旧 sha → 仍提示
+  r = us.evaluateUpdate('2.1.0', { lastSeenSha: 'old9999999999', ignoredSha: 'old9999999999' }, remote, now);
+  assert.equal(r.ignored, false);
+  assert.equal(r.state.available, true);
+
+  // url/date 缺省回落 REPO_URL / 空串；prev.lastSeenSha 保留
+  r = us.evaluateUpdate('2.1.0', { lastSeenSha: 'keepme0000000', ignoredSha: '' }, { sha: 'zzz0000', version: '2.1.3', message: '' }, now);
+  assert.equal(r.state.url, us.REPO_URL);
+  assert.equal(r.state.date, '');
+  assert.equal(r.state.lastSeenSha, 'zzz0000');
+});
+
+// 19. 更新检查常量与默认配置：仓库元信息、节流间隔、状态键、API 路径、默认开关
+await ok('更新检查常量齐全，DEFAULT_CONFIG 默认 theme=auto / updateCheck=true / updateApiBase 空', () => {
+  assert.equal(us.REPO_OWNER, 'gideonwj');
+  assert.equal(us.REPO_NAME, 'deepseek-voice-input');
+  assert.equal(us.REPO_URL, 'https://github.com/gideonwj/deepseek-voice-input');
+  assert.equal(us.UPDATE_INTERVAL_MS, 24 * 60 * 60 * 1000);
+  assert.equal(us.UPDATE_API_BASE, 'https://api.github.com');
+  assert.equal(us.UPDATE_STATE_KEY, 'dsv_update_v1');
+  assert.equal(us.UPDATE_COMMITS_PATH, '/repos/gideonwj/deepseek-voice-input/commits/main');
+  assert.equal(us.UPDATE_MANIFEST_PATH, '/repos/gideonwj/deepseek-voice-input/contents/extension/manifest.json?ref=main');
+});
+
 console.log(`\n全部通过：${pass} 项`);

@@ -61,6 +61,14 @@ jobs:
           DSV_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
           DSV_NO_SANDBOX: '1'
 
+      # 油猴截图先跑：其深色/浅色 1~3 与扩展共享文件名，扩展截图后跑以保证共享文件名最终为扩展版主图。
+      - name: Userscript screenshots
+        run: npm --prefix 测试 run test:screenshot:user
+        timeout-minutes: 10
+        env:
+          DSV_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
+          DSV_NO_SANDBOX: '1'
+
       - name: Extension screenshots
         run: npm --prefix 测试 run test:screenshot
         timeout-minutes: 10

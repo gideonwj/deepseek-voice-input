@@ -33,23 +33,64 @@
     // 所有点击都由 e2e-test.mjs 通过 CDP Input.dispatchMouseEvent 发真实鼠标事件。
     const MODE = new URLSearchParams(location.search).get('mode') || 'ok';
     const APP_ID = MODE === 'error' ? 'badapp' : (MODE === 'silent' ? 'silentapp' : 'testapp');
+    const IS_UPDATE = MODE === 'update';
 
-    const store = {
-      dsv_test_mode: true,
-      dsv_config_v1: {
-        appId: APP_ID,
-        apiKey: 'testkey',
-        apiSecret: 'testsecret',
-        language: 'zh_cn',
-        eos: 2000,
-        autoSend: false,
-        endpoint: 'ws://127.0.0.1:' + location.port + '/v2/iat',
-      },
+    const LS_KEY = 'dsv_test_store_v1';
+    const seedConfig = {
+      appId: APP_ID,
+      apiKey: 'testkey',
+      apiSecret: 'testsecret',
+      language: 'zh_cn',
+      eos: 2000,
+      autoSend: false,
+      endpoint: 'ws://127.0.0.1:' + location.port + '/v2/iat',
+      theme: 'auto',
+      updateCheck: IS_UPDATE,
+      updateApiBase: IS_UPDATE ? 'https://mock.local' : '',
     };
+    let store = null;
+    try { store = JSON.parse(localStorage.getItem(LS_KEY)) || null; } catch (e) { store = null; }
+    if (!store || typeof store !== 'object') store = {};
+    store.dsv_test_mode = true;
+    store.dsv_config_v1 = Object.assign({}, seedConfig, store.dsv_config_v1 || {});
     const savedCalls = [];
+    const persist = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } };
     window.GM_getValue = (k, d) => (k in store ? store[k] : d);
-    window.GM_setValue = (k, v) => { savedCalls.push({ key: k, value: JSON.parse(JSON.stringify(v)) }); store[k] = v; };
+    window.GM_setValue = (k, v) => { savedCalls.push({ key: k, value: JSON.parse(JSON.stringify(v)) }); store[k] = v; persist(); };
     window.GM_registerMenuCommand = () => {};
+
+    /* ---- 更新检查 mock：绝不真实联网；e2e 可在加载后改写 window.__dsvMockGithub ---- */
+    const COMMITS_PATH = '/repos/gideonwj/deepseek-voice-input/commits/main';
+    const MANIFEST_PATH = '/repos/gideonwj/deepseek-voice-input/contents/extension/manifest.json?ref=main';
+    function defaultUpdateMock() {
+      const manifest = { content: btoa(JSON.stringify({ version: '2.1.2' })) };
+      return {
+        [COMMITS_PATH]: { status: 200, body: { sha: 'a1b2c3d4e5f60718293', html_url: 'https://github.com/gideonwj/deepseek-voice-input/commit/a1b2c3d', commit: { message: 'fix: 发现新版本 2.1.2', committer: { date: '2027-01-02T08:00:00Z' } } } },
+        [MANIFEST_PATH]: { status: 200, body: manifest },
+      };
+    }
+    window.__dsvMockGithub = IS_UPDATE ? defaultUpdateMock() : null;
+    window.__dsvMockCalls = 0;
+    window.GM_xmlhttpRequest = (req) => {
+      window.__dsvMockCalls++;
+      setTimeout(() => {
+        try {
+          const mocks = window.__dsvMockGithub;
+          if (!mocks) { req.onerror && req.onerror({ status: 0, error: 'mock unset' }); return; }
+          let entry = typeof mocks === 'function' ? mocks(req.url) : null;
+          if (!entry && typeof mocks === 'object') {
+            for (const [key, val] of Object.entries(mocks)) {
+              if (req.url.includes(key)) { entry = val; break; }
+            }
+          }
+          if (typeof entry === 'function') entry = entry(req.url);
+          if (!entry) { req.onerror && req.onerror({ status: 0, error: 'no mock: ' + req.url }); return; }
+          const status = entry.status || 200;
+          if (status === 200) req.onload({ status: 200, responseText: JSON.stringify(entry.body) });
+          else req.onerror && req.onerror({ status, error: entry.error || 'mock' });
+        } catch (e) { req.onerror && req.onerror({ status: 0, error: String(e) }); }
+      }, 0);
+    };
 
     window.addEventListener('error', (e) => { const el = document.getElementById('other'); if (el) el.textContent = 'PAGE ERROR: ' + e.message; });
 
@@ -123,6 +164,8 @@
               lang: sr.getElementById('in-lang').value,
               eos: sr.getElementById('in-eos').value,
               autoSend: sr.getElementById('in-autosend').checked,
+              theme: sr.getElementById('in-theme').value,
+              updateCheck: sr.getElementById('in-update-check').checked,
             },
             secretFields: (() => {
               const tpAppId = sr.getElementById('in-appid');
@@ -138,6 +181,17 @@
                 apiSecretFilled: tpApiSecret.value.length > 0,
               };
             })(),
+            themePref: ui.themePref,
+            resolvedTheme: ui.resolvedTheme,
+            stackTheme: ui.stackTheme,
+            updateBannerHidden: ui.updateBannerHidden,
+            updateTitle: ui.updateTitle,
+            updateBody: ui.updateBody,
+            updateGoHref: ui.updateGoHref,
+            updateCheck: ui.updateCheck,
+            updateState: ui.updateState,
+            updateStored: ui.updateStored,
+            mockCalls: window.__dsvMockCalls,
             inputValue: input.value,
             selectionStart: input.selectionStart,
             selectionEnd: input.selectionEnd,

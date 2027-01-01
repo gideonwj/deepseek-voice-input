@@ -42,6 +42,35 @@
   const WORKLET_CHUNK_FRAMES = 1024; // 16k 下 64ms 一块
   const WORKLET_MODULE = 'shared/pcm-worklet.js';
 
+  /* ---------- 主题偏好（与油猴端同名同语义） ---------- */
+  const THEMES = ['auto', 'light', 'dark'];
+
+  /** 非法主题值回落 'auto'；合法值原样返回 */
+  function normalizeTheme(v) {
+    return THEMES.indexOf(v) >= 0 ? v : 'auto';
+  }
+
+  /**
+   * 解析最终主题：手动 light/dark 直接采用；auto 跟随系统（systemDark 为系统是否深色）。
+   * 返回 'dark' | 'light'。
+   */
+  function resolveTheme(pref, systemDark) {
+    const p = normalizeTheme(pref);
+    if (p === 'dark') return 'dark';
+    if (p === 'light') return 'light';
+    return systemDark ? 'dark' : 'light';
+  }
+
+  /* ---------- 更新检查（与油猴端同名同语义；纯函数，不碰网络） ---------- */
+  const REPO_OWNER = 'gideonwj';
+  const REPO_NAME = 'deepseek-voice-input';
+  const REPO_URL = 'https://github.com/gideonwj/deepseek-voice-input';
+  const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  const UPDATE_API_BASE = 'https://api.github.com';
+  const UPDATE_STATE_KEY = 'dsv_update_v1';
+  const UPDATE_COMMITS_PATH = '/repos/gideonwj/deepseek-voice-input/commits/main';
+  const UPDATE_MANIFEST_PATH = '/repos/gideonwj/deepseek-voice-input/contents/extension/manifest.json?ref=main';
+
   /**
    * 讯飞「语音听写（流式版）」WebAPI 官方错误码表（逐条照录官方原文，不改写）。
    * 来源：https://www.xfyun.cn/doc/asr/voicedictation/API.html#错误码 （2027-01-02 抓取）
@@ -192,6 +221,91 @@
     return out;
   }
 
+  /** 版本号比较：去前导 v，按主次修订数字逐项比较；返回 1 / 0 / -1 */
+  function compareVersions(a, b) {
+    const norm = (v) => String(v == null ? '' : v).replace(/^[vV]/, '').split('.')
+      .map((x) => parseInt(x, 10) || 0);
+    const pa = norm(a);
+    const pb = norm(b);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const x = pa[i] || 0;
+      const y = pb[i] || 0;
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  }
+
+  /** base64（可能含空白）→ UTF-8 文本；非法 base64 交由 atob 抛错 */
+  function decodeBase64Utf8(b64) {
+    const clean = String(b64 == null ? '' : b64).replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  /** 解析 GitHub commits/main 响应；不合法抛错 */
+  function parseGitHubCommit(json) {
+    if (!json || typeof json !== 'object') throw new Error('commit 响应不是对象');
+    const sha = typeof json.sha === 'string' ? json.sha : '';
+    if (!/^[0-9a-fA-F]{7,64}$/.test(sha)) throw new Error('commit sha 非法');
+    const commit = json.commit || {};
+    const rawMessage = typeof commit.message === 'string' ? commit.message : '';
+    const firstLine = rawMessage.split(/\r?\n/)[0].trim();
+    const message = firstLine.length > 140 ? firstLine.slice(0, 140) : firstLine;
+    const url = (typeof json.html_url === 'string' && json.html_url) ? json.html_url : REPO_URL;
+    const date = (commit.committer && commit.committer.date) || (commit.author && commit.author.date) || '';
+    return { sha, message, url, date: typeof date === 'string' ? date : '' };
+  }
+
+  /** 解析 manifest 版本：支持 contents API 的 base64 content，也支持直接 {version}；返回去前导 v 的非空版本 */
+  function parseGitHubManifestVersion(json) {
+    if (!json || typeof json !== 'object') throw new Error('manifest 响应不是对象');
+    let version = '';
+    if (typeof json.content === 'string') {
+      let obj;
+      try { obj = JSON.parse(decodeBase64Utf8(json.content)); }
+      catch (e) { throw new Error('manifest base64 内容不是合法 JSON'); }
+      version = obj && typeof obj.version === 'string' ? obj.version : '';
+    } else if (typeof json.version === 'string') {
+      version = json.version;
+    }
+    version = version.replace(/^[vV]/, '').trim();
+    if (!version) throw new Error('manifest 版本号为空');
+    return version;
+  }
+
+  /**
+   * 用远端提交/版本对比本地版本，产出更新提示状态。
+   * remote: { sha, version, message, url, date }；prevState 为上次持久化状态。
+   * 返回 { state, hasUpdate, ignored }；首次检查同版本（lastSeenSha 为空）作为基线不提示。
+   */
+  function evaluateUpdate(localVersion, prevState, remote, now) {
+    prevState = prevState || {};
+    remote = remote || {};
+    const versionNewer = compareVersions(remote.version, localVersion) > 0;
+    const sameVersionMoved =
+      (compareVersions(remote.version, localVersion) === 0 || !remote.version) &&
+      !!prevState.lastSeenSha && !!remote.sha && remote.sha !== prevState.lastSeenSha;
+    const hasUpdate = versionNewer || sameVersionMoved;
+    const isIgnored = !!(prevState.ignoredSha && prevState.ignoredSha === remote.sha);
+    const state = {
+      lastAttemptAt: now,
+      lastSuccessAt: now,
+      lastSeenSha: remote.sha || prevState.lastSeenSha || '',
+      ignoredSha: prevState.ignoredSha || '',
+      available: hasUpdate && !isIgnored,
+      sha: remote.sha || '',
+      version: remote.version || '',
+      message: remote.message || '',
+      url: remote.url || REPO_URL,
+      date: remote.date || '',
+    };
+    return { state, hasUpdate, ignored: isIgnored };
+  }
+
   /** Float32(任意采样率) → 16k / 16bit / 单声道 PCM 小端字节 */
   function float32ToPcm16Bytes(f32, inRate) {
     const res = resampleLinear(f32, inRate || 16000, 16000);
@@ -306,6 +420,9 @@
     eos: 3000,
     autoSend: false,
     endpoint: '', // 仅测试用：覆盖讯飞地址，正式配置为空
+    theme: 'auto', // 'auto' | 'light' | 'dark'
+    updateCheck: true, // 每日更新检查默认开启
+    updateApiBase: '', // 仅测试覆盖更新 API 的 base，正式为空
   };
 
   function configReady(cfg) {
@@ -340,5 +457,21 @@
     createResultAccumulator,
     DEFAULT_CONFIG,
     configReady,
+    THEMES,
+    normalizeTheme,
+    resolveTheme,
+    REPO_OWNER,
+    REPO_NAME,
+    REPO_URL,
+    UPDATE_INTERVAL_MS,
+    UPDATE_API_BASE,
+    UPDATE_STATE_KEY,
+    UPDATE_COMMITS_PATH,
+    UPDATE_MANIFEST_PATH,
+    compareVersions,
+    decodeBase64Utf8,
+    parseGitHubCommit,
+    parseGitHubManifestVersion,
+    evaluateUpdate,
   };
 });

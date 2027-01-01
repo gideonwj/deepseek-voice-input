@@ -39,6 +39,15 @@
       </div>
 
       <label class="field">
+        <span>外观主题</span>
+        <select id="in-theme">
+          <option value="auto">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+
+      <label class="field">
         <span>AppID</span>
         <div class="input-wrap">
           <input id="in-appid" type="password" autocomplete="off" spellcheck="false" placeholder="讯飞控制台 → 应用管理">
@@ -82,6 +91,25 @@
       </div>
 
       <label class="check"><input id="in-autosend" type="checkbox"><span>识别完成后自动发送（默认只填入输入框）</span></label>
+
+      <div class="update-card" id="update-card">
+        <div class="update-card-head">
+          <span class="update-card-title">更新检查</span>
+          <label class="check inline"><input id="in-update-check" type="checkbox"><span>每日自动检查更新</span></label>
+        </div>
+        <div class="update-row">
+          <button id="btn-update-check" type="button">立即检查</button>
+          <span id="update-status" class="update-status"></span>
+        </div>
+        <div class="update-banner" id="update-banner" hidden>
+          <div class="update-head"><span class="update-title" id="update-title"></span><a class="update-go" id="update-go" target="_blank" rel="noopener noreferrer">去更新</a></div>
+          <div class="update-body" id="update-body"></div>
+          <div class="update-actions">
+            <button id="update-ignore" type="button">本次忽略</button>
+            <button id="update-disable" type="button">不再提示</button>
+          </div>
+        </div>
+      </div>
 
       <div class="note">
         密钥只保存在本机浏览器（chrome.storage.local），音频与文字直连讯飞 <code>iat-api.xfyun.cn</code>，不经过任何第三方。<br>

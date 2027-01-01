@@ -18,14 +18,116 @@
  * - 工具栏图标点击 → 打开 options 设置页
  * 不存储密钥；配置只读写 chrome.storage.local（键名 dsv_config_v1）。
  * ===================================================================== */
+importScripts('shared/core.js');
 'use strict';
 
+const DSV = self.DSV;
 const OFFSCREEN_URL = 'offscreen.html';
+const UPDATE_ALARM_NAME = 'dsv-update-check';
 
 let offscreenCreating = null; // 仅用于并发去重；不缓存已完成的结果，离屏文档不存在时会自动重建
 let contentTabId = null; // 最近一次发起会话的页面标签（事件未带 tabId 时的兜底路由）
 const pendingTests = new Map();
 let testSeq = 0;
+
+/* =====================================================================
+ * 更新检查（chrome.alarms 每日周期 + 按需 force 检查；失败静默，不弹错误）
+ * ===================================================================== */
+async function getConfig() {
+  try {
+    const got = await chrome.storage.local.get(DSV.CFG_KEY);
+    return Object.assign({}, DSV.DEFAULT_CONFIG, (got && got[DSV.CFG_KEY]) || {});
+  } catch (e) {
+    return Object.assign({}, DSV.DEFAULT_CONFIG);
+  }
+}
+
+async function readUpdateState() {
+  try {
+    const got = await chrome.storage.local.get(DSV.UPDATE_STATE_KEY);
+    return (got && got[DSV.UPDATE_STATE_KEY]) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+async function writeUpdateState(state) {
+  await chrome.storage.local.set({ [DSV.UPDATE_STATE_KEY]: state });
+}
+
+async function ensureUpdateAlarm() {
+  if (!chrome.alarms) return;
+  try {
+    const existing = await chrome.alarms.get(UPDATE_ALARM_NAME);
+    if (!existing) await chrome.alarms.create(UPDATE_ALARM_NAME, { periodInMinutes: 1440 });
+  } catch (e) { /* alarms 不可用时静默 */ }
+}
+
+async function clearUpdateAlarm() {
+  if (!chrome.alarms) return;
+  try { await chrome.alarms.clear(UPDATE_ALARM_NAME); } catch (e) { /* ignore */ }
+}
+
+/**
+ * 检查远端是否有更新。
+ * - config.updateCheck 为 false：不发请求，原样返回当前 state。
+ * - force=false 且距上次成功/尝试不足 24h：节流跳过，不发请求。
+ * - 任何异常静默：只把 lastAttemptAt/lastErrorAt 写入 state，保留原 available。
+ */
+async function checkForUpdates(opts) {
+  const force = !!(opts && opts.force);
+  const cfg = await getConfig();
+  const prev = await readUpdateState();
+  if (!cfg.updateCheck) {
+    return { ok: false, state: prev, skipped: 'disabled' };
+  }
+  if (!force && prev.lastAttemptAt && (Date.now() - prev.lastAttemptAt) < DSV.UPDATE_INTERVAL_MS) {
+    return { ok: false, state: prev, skipped: 'throttled' };
+  }
+  const now = Date.now();
+  const base = (cfg.updateApiBase || DSV.UPDATE_API_BASE).replace(/\/+$/, '');
+  const headers = { Accept: 'application/vnd.github+json' };
+  try {
+    const [commitRes, manifestRes] = await Promise.all([
+      fetch(base + DSV.UPDATE_COMMITS_PATH, { headers, cache: 'no-store' }),
+      fetch(base + DSV.UPDATE_MANIFEST_PATH, { headers, cache: 'no-store' }),
+    ]);
+    if (!commitRes.ok || !manifestRes.ok) throw new Error('HTTP ' + commitRes.status + '/' + manifestRes.status);
+    const commitJson = await commitRes.json();
+    const manifestJson = await manifestRes.json();
+    const commit = DSV.parseGitHubCommit(commitJson);
+    const version = DSV.parseGitHubManifestVersion(manifestJson);
+    const remote = {
+      sha: commit.sha,
+      version,
+      message: commit.message,
+      url: commit.url,
+      date: commit.date,
+    };
+    const result = DSV.evaluateUpdate(DSV.VERSION, prev, remote, now);
+    await writeUpdateState(result.state);
+    return { ok: true, state: result.state, hasUpdate: result.hasUpdate, ignored: result.ignored };
+  } catch (e) {
+    const state = Object.assign({}, prev, { lastAttemptAt: now, lastErrorAt: now });
+    try { await writeUpdateState(state); } catch (e2) { /* ignore */ }
+    return { ok: false, state };
+  }
+}
+
+// 配置开关变化：false→true 建闹钟并立即检查；true→false 清闹钟
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[DSV.CFG_KEY]) return;
+  const before = changes[DSV.CFG_KEY].oldValue || {};
+  const after = changes[DSV.CFG_KEY].newValue || {};
+  const wasEnabled = !!(before && before.updateCheck);
+  const nowEnabled = !!(after && after.updateCheck);
+  if (!wasEnabled && nowEnabled) {
+    ensureUpdateAlarm();
+    checkForUpdates({ force: true }).catch(() => {});
+  } else if (wasEnabled && !nowEnabled) {
+    clearUpdateAlarm();
+  }
+});
 
 async function ensureOffscreen() {
   if (offscreenCreating) return offscreenCreating;
@@ -155,6 +257,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       });
     return true; // 异步 sendResponse
   }
+
+  // options / 面板主动触发更新检查（msg.force 原样透传）
+  if (msg.type === 'dsv:checkUpdate') {
+    checkForUpdates({ force: !!msg.force })
+      .then((r) => sendResponse(r))
+      .catch(() => sendResponse({ ok: false, state: {} }));
+    return true; // 异步 sendResponse
+  }
 });
 
 // 页面标签关闭后：清理归属，并立即取消属于该标签的录音会话（释放麦克风与讯飞连接）
@@ -169,3 +279,23 @@ chrome.action.onClicked.addListener(() => {
     chrome.runtime.openOptionsPage().catch(() => {});
   }
 });
+
+// ---------- 更新检查生命周期 ----------
+chrome.runtime.onInstalled.addListener(() => {
+  ensureUpdateAlarm();
+  checkForUpdates({ force: true }).catch(() => {});
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  ensureUpdateAlarm();
+  checkForUpdates({ force: true }).catch(() => {});
+});
+
+chrome.alarms && chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm && alarm.name === UPDATE_ALARM_NAME) {
+    checkForUpdates({ force: false }).catch(() => {});
+  }
+});
+
+// service worker 唤醒时确保周期闹钟已存在（不补发 force 检查，避免重复请求）
+ensureUpdateAlarm();

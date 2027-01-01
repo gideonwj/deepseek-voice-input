@@ -9,8 +9,10 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
 // @connect      iat-api.xfyun.cn
+// @connect      api.github.com
 // @noframes
 // ==/UserScript==
 
@@ -266,6 +268,176 @@
     return { apply, getText: currentText, reset };
   }
 
+  /* =====================================================================
+   * 主题偏好（与扩展端 shared/core.js 同契约，独立实现）
+   * ===================================================================== */
+  const THEMES = ['auto', 'light', 'dark'];
+
+  /** 主题偏好归一化：非法取值回落 'auto' */
+  function normalizeTheme(v) {
+    return THEMES.indexOf(v) !== -1 ? v : 'auto';
+  }
+
+  /** 解析实际主题：auto 跟随系统（systemDark ? dark : light）；手动 light/dark 直接返回 */
+  function resolveTheme(pref, systemDark) {
+    const p = normalizeTheme(pref);
+    if (p === 'light') return 'light';
+    if (p === 'dark') return 'dark';
+    return systemDark ? 'dark' : 'light';
+  }
+
+  /**
+   * 统一 CSS 变量色值（与扩展端逐值一致）。键为 CSS 变量名，值按 [dark, light] 排列。
+   * 中性色（--danger/--success/--warning/--focus）两主题相同。
+   */
+  const THEME_TOKENS = {
+    '--bg': ['#17181b', '#f4f6fb'],
+    '--surface': ['#202124', '#ffffff'],
+    '--surface-2': ['#26282c', '#f7f8fc'],
+    '--surface-3': ['#2a2c2f', '#eef1f7'],
+    '--border': ['#35373b', '#dfe3ec'],
+    '--border-strong': ['#3d4045', '#cbd2e1'],
+    '--text': ['#e5e7eb', '#1f2430'],
+    '--text-strong': ['#f3f4f6', '#111827'],
+    '--muted': ['#9ca3af', '#64748b'],
+    '--faint': ['#7c818a', '#94a3b8'],
+    '--accent': ['#4d6bfe', '#4d6bfe'],
+    '--accent-hover': ['#5d78ff', '#5d78ff'],
+    '--accent-soft': ['rgba(77,107,254,.16)', 'rgba(77,107,254,.10)'],
+    '--accent-text': ['#a9b8ff', '#3f55d6'],
+    '--focus': ['rgba(77,107,254,.35)', 'rgba(77,107,254,.35)'],
+    '--danger': ['#ef4444', '#ef4444'],
+    '--success': ['#22c55e', '#22c55e'],
+    '--warning': ['#f59e0b', '#f59e0b'],
+    '--toast-bg': ['rgba(30,31,34,.97)', 'rgba(255,255,255,.98)'],
+    '--shadow': ['0 18px 50px rgba(0,0,0,.6)', '0 18px 50px rgba(30,41,90,.14)'],
+    '--shadow-soft': ['0 12px 36px rgba(0,0,0,.5)', '0 12px 36px rgba(30,41,90,.10)'],
+    '--ok-bg': ['rgba(20,40,29,.97)', '#ecfdf3'],
+    '--ok-border': ['rgba(74,222,128,.3)', 'rgba(22,163,74,.35)'],
+    '--ok-text': ['#86efac', '#15803d'],
+    '--err-bg': ['rgba(45,22,24,.97)', '#fef2f2'],
+    '--err-border': ['rgba(248,113,113,.35)', 'rgba(220,38,38,.3)'],
+    '--err-text': ['#fca5a5', '#b91c1c'],
+    '--warn-bg': ['rgba(44,36,18,.97)', '#fffbeb'],
+    '--warn-border': ['rgba(251,191,36,.32)', 'rgba(217,119,6,.35)'],
+    '--warn-text': ['#fcd34d', '#b45309'],
+  };
+
+  /** 按 resolved 主题生成 `--token: value;` 声明串（注入 :host 作用域） */
+  function themeVarsCSS(resolved) {
+    const idx = resolved === 'dark' ? 0 : 1;
+    const parts = [];
+    for (const [name, pair] of Object.entries(THEME_TOKENS)) parts.push(`${name}: ${pair[idx]};`);
+    return parts.join('\n');
+  }
+
+  /* =====================================================================
+   * 更新检查（与扩展端 shared/core.js 同契约，独立实现）
+   * ===================================================================== */
+  const REPO_OWNER = 'gideonwj';
+  const REPO_NAME = 'deepseek-voice-input';
+  const REPO_URL = 'https://github.com/gideonwj/deepseek-voice-input';
+  const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  const UPDATE_API_BASE = 'https://api.github.com';
+  const UPDATE_STATE_KEY = 'dsv_update_v1';
+  const UPDATE_COMMITS_PATH = '/repos/gideonwj/deepseek-voice-input/commits/main';
+  const UPDATE_MANIFEST_PATH = '/repos/gideonwj/deepseek-voice-input/contents/extension/manifest.json?ref=main';
+
+  /** 去前导 v，按数字主次修订比较版本；返回 1（a>b）/ 0（相等）/ -1（a<b） */
+  function compareVersions(a, b) {
+    const pa = String(a == null ? '' : a).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const pb = String(b == null ? '' : b).replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const x = pa[i] || 0;
+      const y = pb[i] || 0;
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  }
+
+  /** base64（UTF-8 文本）解码：去空白 → atob → Uint8Array → TextDecoder('utf-8') */
+  function decodeBase64Utf8(b64) {
+    const clean = String(b64 == null ? '' : b64).replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  /**
+   * 解析 GitHub commits 条目。校验 sha 为 7-64 位十六进制；message 取第一行 trim 且 ≤140 字。
+   * 不合法抛错。
+   */
+  function parseGitHubCommit(json) {
+    if (!json || typeof json !== 'object') throw new Error('commit 响应不是对象');
+    const sha = typeof json.sha === 'string' ? json.sha : '';
+    if (!/^[0-9a-fA-F]{7,64}$/.test(sha)) throw new Error('commit sha 非法：' + sha);
+    const commit = json.commit || {};
+    const rawMessage = typeof commit.message === 'string' ? commit.message : '';
+    const firstLine = rawMessage.split(/\r?\n/)[0].trim();
+    if (!firstLine) throw new Error('commit message 为空');
+    const message = firstLine.length > 140 ? firstLine.slice(0, 140) : firstLine;
+    const url = typeof json.html_url === 'string' && json.html_url ? json.html_url : REPO_URL;
+    const date = (commit.committer && commit.committer.date) || (commit.author && commit.author.date) || '';
+    return { sha, message, url, date };
+  }
+
+  /**
+   * 解析 manifest 版本：支持 contents API {content(base64)} 解码后 JSON.parse 取 version；
+   * 也支持直接 {version}。返回去前导 v 的非空版本字符串；不合法抛错。
+   */
+  function parseGitHubManifestVersion(json) {
+    if (!json || typeof json !== 'object') throw new Error('manifest 响应不是对象');
+    let version = '';
+    if (typeof json.content === 'string' && json.content) {
+      let parsed = null;
+      try { parsed = JSON.parse(decodeBase64Utf8(json.content)); } catch (e) { throw new Error('manifest content 解码失败'); }
+      version = parsed && typeof parsed.version === 'string' ? parsed.version : '';
+    } else if (typeof json.version === 'string') {
+      version = json.version;
+    }
+    version = version.replace(/^v/i, '').trim();
+    if (!version) throw new Error('manifest version 为空或非法');
+    return version;
+  }
+
+  /**
+   * 评估更新状态。
+   * versionNewer = compareVersions(remote.version, localVersion) > 0；
+   * sameVersionMoved = (version 相等或空) && prev.lastSeenSha 非空 && remote.sha && sha 变了；
+   * hasUpdate = versionNewer || sameVersionMoved；isIgnored = prev.ignoredSha === remote.sha；
+   * 返回 { state, hasUpdate, ignored }。失败静默由调用方处理（只写 lastAttemptAt/lastErrorAt）。
+   */
+  function evaluateUpdate(localVersion, prevState, remote, now) {
+    const prev = prevState || {};
+    const remoteR = remote || {};
+    const version = typeof remoteR.version === 'string' ? remoteR.version : '';
+    const versionNewer = compareVersions(version, localVersion) > 0;
+    const sameVersionMoved =
+      !versionNewer &&
+      !!prev.lastSeenSha &&
+      !!remoteR.sha &&
+      remoteR.sha !== prev.lastSeenSha;
+    const hasUpdate = versionNewer || sameVersionMoved;
+    const isIgnored = !!prev.ignoredSha && prev.ignoredSha === remoteR.sha;
+    const available = hasUpdate && !isIgnored;
+    const state = {
+      lastAttemptAt: now,
+      lastSuccessAt: now,
+      lastSeenSha: remoteR.sha || prev.lastSeenSha || '',
+      ignoredSha: prev.ignoredSha || '',
+      available,
+      sha: remoteR.sha || '',
+      version,
+      message: remoteR.message || '',
+      url: remoteR.url || REPO_URL,
+      date: remoteR.date || '',
+    };
+    return { state, hasUpdate, ignored: isIgnored };
+  }
+
   /* Node 环境（单元测试）直接导出纯函数后退出，不执行任何浏览器代码 */
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) {
@@ -284,6 +456,24 @@
         WORKLET_CHUNK_FRAMES,
         buildBusinessParams,
         createResultAccumulator,
+        THEMES,
+        normalizeTheme,
+        resolveTheme,
+        THEME_TOKENS,
+        themeVarsCSS,
+        REPO_OWNER,
+        REPO_NAME,
+        REPO_URL,
+        UPDATE_INTERVAL_MS,
+        UPDATE_API_BASE,
+        UPDATE_STATE_KEY,
+        UPDATE_COMMITS_PATH,
+        UPDATE_MANIFEST_PATH,
+        compareVersions,
+        decodeBase64Utf8,
+        parseGitHubCommit,
+        parseGitHubManifestVersion,
+        evaluateUpdate,
       };
     }
     return;
@@ -584,6 +774,9 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
     eos: 3000,
     autoSend: false,
     endpoint: '', // 仅测试用：覆盖讯飞地址
+    theme: 'auto', // 'auto' | 'light' | 'dark'
+    updateCheck: true, // 每日检查更新
+    updateApiBase: '', // 仅测试覆盖更新 API base，正式为空
   };
   let config = Object.assign({}, DEFAULT_CONFIG, store.get(CFG_KEY, {}) || {});
 
@@ -1145,12 +1338,34 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
     :host { all: initial; }
     *, *::before, *::after { box-sizing: border-box; }
     button, input, select { font-family: inherit; }
+    :host([data-theme="dark"]) {
+      --bg: #17181b; --surface: #202124; --surface-2: #26282c; --surface-3: #2a2c2f;
+      --border: #35373b; --border-strong: #3d4045; --text: #e5e7eb; --text-strong: #f3f4f6;
+      --muted: #9ca3af; --faint: #7c818a; --accent: #4d6bfe; --accent-hover: #5d78ff;
+      --accent-soft: rgba(77,107,254,.16); --accent-text: #a9b8ff; --focus: rgba(77,107,254,.35);
+      --danger: #ef4444; --success: #22c55e; --warning: #f59e0b;
+      --toast-bg: rgba(30,31,34,.97); --shadow: 0 18px 50px rgba(0,0,0,.6); --shadow-soft: 0 12px 36px rgba(0,0,0,.5);
+      --ok-bg: rgba(20,40,29,.97); --ok-border: rgba(74,222,128,.3); --ok-text: #86efac;
+      --err-bg: rgba(45,22,24,.97); --err-border: rgba(248,113,113,.35); --err-text: #fca5a5;
+      --warn-bg: rgba(44,36,18,.97); --warn-border: rgba(251,191,36,.32); --warn-text: #fcd34d;
+    }
+    :host([data-theme="light"]) {
+      --bg: #f4f6fb; --surface: #ffffff; --surface-2: #f7f8fc; --surface-3: #eef1f7;
+      --border: #dfe3ec; --border-strong: #cbd2e1; --text: #1f2430; --text-strong: #111827;
+      --muted: #64748b; --faint: #94a3b8; --accent: #4d6bfe; --accent-hover: #5d78ff;
+      --accent-soft: rgba(77,107,254,.10); --accent-text: #3f55d6; --focus: rgba(77,107,254,.35);
+      --danger: #ef4444; --success: #22c55e; --warning: #f59e0b;
+      --toast-bg: rgba(255,255,255,.98); --shadow: 0 18px 50px rgba(30,41,90,.14); --shadow-soft: 0 12px 36px rgba(30,41,90,.10);
+      --ok-bg: #ecfdf3; --ok-border: rgba(22,163,74,.35); --ok-text: #15803d;
+      --err-bg: #fef2f2; --err-border: rgba(220,38,38,.3); --err-text: #b91c1c;
+      --warn-bg: #fffbeb; --warn-border: rgba(217,119,6,.35); --warn-text: #b45309;
+    }
     .btn, .cap-btn, .cap-gear, .perm-btn, .actions button, .gear, .check { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-    .stack { position: fixed; left: 50%; bottom: 180px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: 92vw; pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 13px; line-height: 1.45; color: #e5e7eb; }
+    .stack { position: fixed; left: 50%; bottom: 180px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: 92vw; pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 13px; line-height: 1.45; color: var(--text); }
     .stack > * { pointer-events: auto; }
 
     /* ---------- 录音胶囊（输入框上方的底部语音条） ---------- */
-    .capsule { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 10px 0 16px; border-radius: 999px; background: rgba(28, 29, 32, .96); border: 1px solid rgba(255, 255, 255, .09); box-shadow: 0 16px 48px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .35); color: #e5e7eb; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); animation: dsv-pop .18s ease-out; }
+    .capsule { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 10px 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); box-shadow: var(--shadow-soft); color: var(--text); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); animation: dsv-pop .18s ease-out; }
     .capsule[hidden] { display: none; }
     @keyframes dsv-pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
     .wave { display: flex; align-items: center; gap: 2.5px; height: 24px; flex: none; }
@@ -1158,88 +1373,99 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
     @keyframes dsv-wave { 0%, 100% { transform: scaleY(.28); } 50% { transform: scaleY(1); } }
     .capsule.connecting .wave i, .capsule.stopping .wave i { animation-duration: 1.9s; opacity: .45; }
     .cap-info { display: flex; align-items: baseline; gap: 8px; min-width: 112px; white-space: nowrap; }
-    .cap-status { font-size: 13.5px; font-weight: 500; color: #f3f4f6; letter-spacing: .2px; }
-    .cap-time { font-size: 12.5px; color: #9ca3af; font-variant-numeric: tabular-nums; }
+    .cap-status { font-size: 13.5px; font-weight: 500; color: var(--text-strong); letter-spacing: .2px; }
+    .cap-time { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .cap-actions { display: flex; align-items: center; gap: 6px; }
     .cap-btn { border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; border-radius: 16px; font-size: 13px; transition: background .15s, opacity .15s; outline: none; }
     .cap-btn svg { width: 16px; height: 16px; fill: currentColor; pointer-events: none; }
-    .cap-cancel { width: 32px; padding: 0; background: rgba(255, 255, 255, .09); color: #d1d5db; }
-    .cap-cancel:hover { background: rgba(255, 255, 255, .18); color: #fff; }
-    .cap-done { padding: 0 13px 0 10px; background: #4d6bfe; color: #fff; font-weight: 500; }
-    .cap-done:hover { background: #5d78ff; }
+    .cap-cancel { width: 32px; padding: 0; background: var(--surface-3); color: var(--text); }
+    .cap-cancel:hover { background: var(--border); color: var(--text-strong); }
+    .cap-done { padding: 0 13px 0 10px; background: var(--accent); color: #fff; font-weight: 500; }
+    .cap-done:hover { background: var(--accent-hover); }
     .cap-btn:disabled { opacity: .45; cursor: default; }
-    .cap-gear { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: #8b909a; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; outline: none; }
-    .cap-gear:hover { background: rgba(255, 255, 255, .09); color: #e5e7eb; }
+    .cap-gear { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: var(--faint); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; outline: none; }
+    .cap-gear:hover { background: var(--surface-3); color: var(--text); }
     .cap-gear svg { width: 15px; height: 15px; fill: currentColor; pointer-events: none; }
 
-    /* ---------- 提示条（暗色，贴合 DeepSeek） ---------- */
-    .toast { width: 320px; max-width: 88vw; background: rgba(30, 31, 34, .97); color: #e5e7eb; border-radius: 14px; padding: 10px 13px; box-shadow: 0 12px 36px rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .09); font-size: 13px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: dsv-pop .16s ease-out; }
+    /* ---------- 提示条 ---------- */
+    .toast { width: 320px; max-width: 88vw; background: var(--toast-bg); color: var(--text); border-radius: 14px; padding: 10px 13px; box-shadow: var(--shadow-soft); border: 1px solid var(--border); font-size: 13px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: dsv-pop .16s ease-out; }
     .toast[hidden] { display: none; }
     .toast-head { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex: none; }
-    .toast.recording .dot { background: #ef4444; animation: dsv-blink 1s infinite; }
-    .toast.working .dot { background: #f59e0b; animation: dsv-blink 1s infinite; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+    .toast.recording .dot { background: var(--danger); animation: dsv-blink 1s infinite; }
+    .toast.working .dot { background: var(--warning); animation: dsv-blink 1s infinite; }
     @keyframes dsv-blink { 50% { opacity: .25; } }
-    .toast.error { border-color: rgba(248, 113, 113, .35); background: rgba(45, 22, 24, .97); color: #fca5a5; }
-    .toast.error .dot { background: #ef4444; }
-    .toast.ok { border-color: rgba(74, 222, 128, .3); background: rgba(20, 40, 29, .97); color: #86efac; }
-    .toast.ok .dot { background: #22c55e; }
-    .toast.warn { border-color: rgba(251, 191, 36, .32); background: rgba(44, 36, 18, .97); color: #fcd34d; }
-    .toast.warn .dot { background: #f59e0b; }
-    .toast-time { margin-left: auto; font-weight: 400; color: #9ca3af; font-variant-numeric: tabular-nums; }
-    .toast-body { margin-top: 5px; color: #cbd5e1; max-height: 110px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; font-weight: 400; }
-    .toast.error .toast-body { color: #fecaca; }
-    .toast.ok .toast-body { color: #bbf7d0; }
-    .toast.warn .toast-body { color: #fde68a; }
+    .toast.error { border-color: var(--err-border); background: var(--err-bg); color: var(--err-text); }
+    .toast.error .dot { background: var(--danger); }
+    .toast.ok { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-text); }
+    .toast.ok .dot { background: var(--success); }
+    .toast.warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
+    .toast.warn .dot { background: var(--warning); }
+    .toast-time { margin-left: auto; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .toast-body { margin-top: 5px; color: var(--text); max-height: 110px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; font-weight: 400; }
+    .toast.error .toast-body { color: var(--err-text); }
+    .toast.ok .toast-body { color: var(--ok-text); }
+    .toast.warn .toast-body { color: var(--warn-text); }
     .toast-body:empty { display: none; }
 
-    /* ---------- 设置面板（暗色） ---------- */
-    .panel { width: 340px; max-width: 92vw; max-height: 76vh; overflow-y: auto; background: #202124; color: #e5e7eb; border-radius: 16px; padding: 15px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6); border: 1px solid #35373b; font-size: 13px; animation: dsv-pop .16s ease-out; }
+    /* ---------- 设置面板 ---------- */
+    .panel { width: 340px; max-width: 92vw; max-height: 76vh; overflow-y: auto; background: var(--surface); color: var(--text); border-radius: 16px; padding: 15px; box-shadow: var(--shadow); border: 1px solid var(--border); font-size: 13px; animation: dsv-pop .16s ease-out; }
     .panel[hidden] { display: none; }
-    .panel-title { font-weight: 700; font-size: 14px; margin-bottom: 11px; display: flex; justify-content: space-between; align-items: center; color: #f3f4f6; }
-    .panel-title small { font-weight: 400; color: #7c818a; font-size: 11px; }
+    .panel-title { font-weight: 700; font-size: 14px; margin-bottom: 11px; display: flex; justify-content: space-between; align-items: center; color: var(--text-strong); }
+    .panel-title small { font-weight: 400; color: var(--faint); font-size: 11px; }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
-    .field > span { color: #9ca3af; font-size: 12px; }
-    .field input, .field select { width: 100%; height: 33px; border: 1px solid #3d4045; border-radius: 8px; padding: 0 9px; font-size: 13px; color: #f3f4f6; background: #2a2c2f; outline: none; }
-    .field input::placeholder { color: #6b7078; }
-    .field input:focus, .field select:focus { border-color: #4d6bfe; box-shadow: 0 0 0 2px rgba(77, 107, 254, .22); }
+    .field > span { color: var(--muted); font-size: 12px; }
+    .field input, .field select { width: 100%; height: 33px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 9px; font-size: 13px; color: var(--text-strong); background: var(--surface-3); outline: none; }
+    .field input::placeholder { color: var(--faint); }
+    .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--focus); }
     .input-wrap { display: flex; align-items: center; gap: 8px; }
     .input-wrap input { flex: 1; min-width: 0; width: auto; }
-    .pw-toggle { flex: none; height: 26px; padding: 0 10px; border: 1px solid #3d4045; border-radius: 7px; background: #2a2c2f; color: #9ca3af; font-size: 12px; cursor: pointer; outline: none; }
-    .pw-toggle:hover { background: rgba(255, 255, 255, .09); color: #e5e7eb; }
+    .pw-toggle { flex: none; height: 26px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface-3); color: var(--muted); font-size: 12px; cursor: pointer; outline: none; }
+    .pw-toggle:hover { background: var(--surface-3); color: var(--text); }
     .row { display: flex; gap: 8px; }
     .row .half { flex: 1; min-width: 0; }
-    .check { display: flex; align-items: center; gap: 6px; margin: 4px 0 9px; color: #cbd5e1; cursor: pointer; }
-    .check input { margin: 0; accent-color: #4d6bfe; }
-    .note { color: #8b909a; font-size: 12px; line-height: 1.55; margin-bottom: 11px; }
-    .note a { color: #8ea2ff; text-decoration: none; }
+    .check { display: flex; align-items: center; gap: 6px; margin: 4px 0 9px; color: var(--text); cursor: pointer; }
+    .check input { margin: 0; accent-color: var(--accent); }
+    .note { color: var(--muted); font-size: 12px; line-height: 1.55; margin-bottom: 11px; }
+    .note a { color: var(--accent-text); text-decoration: none; }
     .note a:hover { text-decoration: underline; }
-    .note code { background: #2d3034; padding: 0 4px; border-radius: 4px; font-size: 11px; color: #cbd5e1; }
-    .actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .note code { background: var(--surface-3); padding: 0 4px; border-radius: 4px; font-size: 11px; color: var(--text); }
+    .actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
     .actions button { height: 33px; padding: 0 14px; border-radius: 9px; font-size: 13px; cursor: pointer; border: 1px solid transparent; }
-    .ghost { background: transparent; border-color: #454950; color: #d1d5db; }
-    .ghost:hover { background: #2a2c2f; }
-    .primary { background: #4d6bfe; color: #fff; }
-    .primary:hover { background: #5d78ff; }
+    .ghost { background: transparent; border-color: var(--border-strong); color: var(--text); }
+    .ghost:hover { background: var(--surface-3); }
+    .primary { background: var(--accent); color: #fff; }
+    .primary:hover { background: var(--accent-hover); }
     .actions button:disabled { opacity: .55; cursor: default; }
-    .test-result { margin-top: 8px; font-size: 12px; line-height: 1.5; padding: 8px 9px; border-radius: 8px; background: #2a2c2f; color: #cbd5e1; word-break: break-word; white-space: pre-wrap; }
+    .test-result { margin-top: 8px; font-size: 12px; line-height: 1.5; padding: 8px 9px; border-radius: 8px; background: var(--surface-3); color: var(--text); word-break: break-word; white-space: pre-wrap; }
     .test-result[hidden] { display: none; }
-    .test-result.ok { background: rgba(20, 40, 29, .9); color: #86efac; }
-    .test-result.error { background: rgba(45, 22, 24, .9); color: #fca5a5; }
+    .test-result.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .test-result.error { background: var(--err-bg); color: var(--err-text); }
+
+    /* ---------- 更新提示条（shadow 内非侵入式） ---------- */
+    .update-banner { width: 320px; max-width: 88vw; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 14px; padding: 11px 13px; box-shadow: var(--shadow-soft); font-size: 13px; display: flex; flex-direction: column; gap: 8px; animation: dsv-pop .16s ease-out; }
+    .update-banner[hidden] { display: none; }
+    .update-title { font-weight: 600; color: var(--text-strong); }
+    .update-body { color: var(--muted); line-height: 1.5; word-break: break-word; }
+    .update-actions { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+    .update-actions a { color: var(--accent-text); text-decoration: none; }
+    .update-actions a:hover { text-decoration: underline; }
+    .update-actions button { border: 1px solid var(--border-strong); background: transparent; color: var(--text); border-radius: 8px; height: 28px; padding: 0 10px; font-size: 12px; cursor: pointer; }
+    .update-actions button:hover { background: var(--surface-3); }
 
     /* ---------- 兜底悬浮按钮（找不到输入框工具栏时才显示） ---------- */
     .fallback-bar { display: flex; align-items: center; gap: 6px; }
     .fallback-bar[hidden] { display: none; }
     .btn { border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; outline: none; }
-    .mic { width: 46px; height: 46px; border-radius: 50%; background: #4d6bfe; color: #fff; box-shadow: 0 4px 14px rgba(77, 107, 254, .42); transition: background .15s, transform .1s, box-shadow .2s; user-select: none; -webkit-user-select: none; }
+    .mic { width: 46px; height: 46px; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 4px 14px var(--accent-soft); transition: background .15s, transform .1s, box-shadow .2s; user-select: none; -webkit-user-select: none; }
     .mic:hover { transform: translateY(-1px); }
     .mic svg { width: 24px; height: 24px; fill: currentColor; pointer-events: none; }
-    .mic.connecting { background: #f59e0b; box-shadow: 0 4px 14px rgba(245, 158, 11, .45); animation: dsv-pulse-amber 1.1s infinite; }
-    .mic.recording { background: #ef4444; box-shadow: 0 4px 14px rgba(239, 68, 68, .5); animation: dsv-pulse-red 1.1s infinite; }
+    .mic.connecting { background: var(--warning); box-shadow: 0 4px 14px rgba(245, 158, 11, .45); animation: dsv-pulse-amber 1.1s infinite; }
+    .mic.recording { background: var(--danger); box-shadow: 0 4px 14px rgba(239, 68, 68, .5); animation: dsv-pulse-red 1.1s infinite; }
     @keyframes dsv-pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); } 70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
     @keyframes dsv-pulse-amber { 0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, .55); } 70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); } 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); } }
-    .gear { width: 28px; height: 28px; border-radius: 50%; background: #2a2c2f; color: #9ca3af; border: 1px solid #3d4045; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
-    .gear:hover { color: #fff; }
+    .gear { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-3); color: var(--muted); border: 1px solid var(--border-strong); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+    .gear:hover { color: var(--text-strong); }
     .gear svg { width: 16px; height: 16px; fill: currentColor; pointer-events: none; }
 
     /* ---------- 响应式：手机 / 平板 / 折叠屏 / 桌面 与触控适配 ---------- */
@@ -1299,13 +1525,27 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
           <label class="field half"><span>识别语言</span><select id="in-lang"><option value="zh_cn">中文普通话</option><option value="en_us">英文</option></select></label>
           <label class="field half"><span>静音自动结束</span><select id="in-eos"><option value="1500">1.5 秒</option><option value="2000">2 秒</option><option value="3000">3 秒</option><option value="5000">5 秒</option></select></label>
         </div>
+        <div class="row">
+          <label class="field half"><span>主题</span><select id="in-theme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+        </div>
         <label class="check"><input id="in-autosend" type="checkbox"><span>识别完成后自动发送（默认只填入输入框）</span></label>
+        <label class="check"><input id="in-update-check" type="checkbox"><span>每日检查更新</span></label>
         <div class="note">密钥只保存在本机浏览器，音频与文字直连讯飞 <code>iat-api.xfyun.cn</code>，不经过任何第三方。<a id="lnk-console" href="${CONSOLE_URL}" target="_blank" rel="noopener noreferrer">去讯飞控制台获取 / 开通</a></div>
         <div class="actions">
           <button id="btn-test" class="ghost" type="button">测试连接</button>
+          <button id="btn-update-check" class="ghost" type="button">立即检查</button>
           <button id="btn-save" class="primary" type="button">保存</button>
         </div>
         <div class="test-result" id="test-result" hidden></div>
+      </div>
+      <div class="update-banner" id="update-banner" hidden>
+        <div class="update-title" id="update-title"></div>
+        <div class="update-body" id="update-body"></div>
+        <div class="update-actions">
+          <a id="update-go" target="_blank" rel="noopener noreferrer">去更新</a>
+          <button id="update-ignore" type="button">本次忽略</button>
+          <button id="update-disable" type="button">不再提示</button>
+        </div>
       </div>
       <div class="toast" id="toast" hidden>
         <div class="toast-head"><span class="dot"></span><span id="toast-title"></span><span class="toast-time" id="toast-time"></span></div>
@@ -1354,9 +1594,18 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
   const inLang = $('in-lang');
   const inEos = $('in-eos');
   const inAutoSend = $('in-autosend');
+  const inTheme = $('in-theme');
+  const inUpdateCheck = $('in-update-check');
   const btnTest = $('btn-test');
+  const btnUpdateCheck = $('btn-update-check');
   const btnSave = $('btn-save');
   const testResult = $('test-result');
+  const updateBanner = $('update-banner');
+  const updateTitle = $('update-title');
+  const updateBody = $('update-body');
+  const updateGo = $('update-go');
+  const updateIgnore = $('update-ignore');
+  const updateDisable = $('update-disable');
 
   // 声波条：24 根，高矮与节奏错开，蓝紫渐变声波
   (function buildWave() {
@@ -1513,7 +1762,147 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
     lastPartialAt: 0,
     partialTimer: 0,
     demo: false,
+    themePref: normalizeTheme(config.theme),
+    resolvedTheme: 'light',
+    stackTheme: 'light',
+    themePreview: null, // 面板未保存期间的临时主题预览，关闭/取消后回退
   };
+
+  /* =====================================================================
+   * 主题应用（auto 跟随系统实时切换；手动 light/dark 持久化）
+   * ===================================================================== */
+  let systemDark = false;
+  let themeMediaQuery = null;
+
+  function readSystemDark() {
+    try {
+      if (typeof window.matchMedia === 'function') {
+        systemDark = !!window.matchMedia('(prefers-color-scheme: dark)').matches;
+        return;
+      }
+    } catch (e) { /* ignore */ }
+    systemDark = false;
+  }
+
+  function applyTheme(previewPref) {
+    const pref = normalizeTheme(previewPref != null ? previewPref : config.theme);
+    const resolved = resolveTheme(pref, systemDark);
+    ui.themePref = pref;
+    ui.resolvedTheme = resolved;
+    ui.stackTheme = resolved;
+    try { host.dataset.theme = resolved; } catch (e) { /* ignore */ }
+  }
+
+  function armThemeListener() {
+    readSystemDark();
+    try {
+      if (typeof window.matchMedia === 'function') {
+        themeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = () => {
+          readSystemDark();
+          applyTheme(ui.themePreview != null ? ui.themePreview : config.theme);
+        };
+        if (typeof themeMediaQuery.addEventListener === 'function') {
+          themeMediaQuery.addEventListener('change', onChange);
+        } else if (typeof themeMediaQuery.addListener === 'function') {
+          themeMediaQuery.addListener(onChange);
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /* =====================================================================
+   * 更新检查（GM_xmlhttpRequest 拉取 GitHub commits / manifest；失败静默）
+   * ===================================================================== */
+  let updateState = store.get(UPDATE_STATE_KEY, {}) || {};
+  let checkInFlight = false;
+
+  function githubGet(path) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest !== 'function') { reject(new Error('GM_xmlhttpRequest unavailable')); return; }
+      const base = (config.updateApiBase || UPDATE_API_BASE).replace(/\/$/, '');
+      let settled = false;
+      try {
+        GM_xmlhttpRequest({
+          method: 'GET',
+          url: base + path,
+          headers: { Accept: 'application/vnd.github+json' },
+          timeout: 15000,
+          onload: (resp) => {
+            if (settled) return;
+            settled = true;
+            if (resp && resp.status === 200) {
+              try { resolve(JSON.parse(resp.responseText)); } catch (e) { reject(e); }
+            } else { reject(new Error('http ' + (resp && resp.status))); }
+          },
+          onerror: () => { if (!settled) { settled = true; reject(new Error('network error')); } },
+          ontimeout: () => { if (!settled) { settled = true; reject(new Error('timeout')); } },
+        });
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function renderBanner() {
+    const show = !!(config.updateCheck && updateState.available && updateState.sha && updateState.ignoredSha !== updateState.sha);
+    updateBanner.hidden = !show;
+    if (show) {
+      updateTitle.textContent = updateState.version ? `发现新版本 ${updateState.version}` : '有新的提交';
+      updateBody.textContent = updateState.message
+        ? `${updateState.message}${updateState.date ? ' · ' + updateState.date : ''}`
+        : '';
+      updateGo.href = updateState.url || REPO_URL;
+    }
+  }
+
+  async function checkUpdates(force) {
+    if (!config.updateCheck) return;
+    if (typeof GM_xmlhttpRequest !== 'function') return;
+    if (checkInFlight) return;
+    updateState = store.get(UPDATE_STATE_KEY, updateState) || updateState;
+    const now = Date.now();
+    if (!force && updateState.lastAttemptAt && now - updateState.lastAttemptAt < UPDATE_INTERVAL_MS) return;
+    checkInFlight = true;
+    let remote = null;
+    try {
+      const [commitJson, manifestJson] = await Promise.all([
+        githubGet(UPDATE_COMMITS_PATH),
+        githubGet(UPDATE_MANIFEST_PATH),
+      ]);
+      const commit = parseGitHubCommit(commitJson);
+      const version = parseGitHubManifestVersion(manifestJson);
+      remote = { sha: commit.sha, version, message: commit.message, url: commit.url, date: commit.date };
+    } catch (e) {
+      // 失败静默：只写 lastAttemptAt/lastErrorAt，保留原有可用字段，不弹错误提示
+      const failed = Object.assign({}, updateState, { lastAttemptAt: now, lastErrorAt: now });
+      updateState = failed;
+      store.set(UPDATE_STATE_KEY, failed);
+      checkInFlight = false;
+      return;
+    }
+    const latest = store.get(UPDATE_STATE_KEY, updateState) || updateState;
+    const evalR = evaluateUpdate(VERSION, latest, remote, now);
+    updateState = evalR.state;
+    store.set(UPDATE_STATE_KEY, updateState);
+    renderBanner();
+    checkInFlight = false;
+  }
+
+  function ignoreUpdate() {
+    if (!updateState.sha) return;
+    if (updateState.ignoredSha === updateState.sha) return;
+    const next = Object.assign({}, updateState, { available: false, ignoredSha: updateState.sha });
+    updateState = next;
+    store.set(UPDATE_STATE_KEY, next);
+    renderBanner();
+  }
+
+  function disableUpdatePrompt() {
+    if (!config.updateCheck) return;
+    config = Object.assign({}, config, { updateCheck: false });
+    store.set(CFG_KEY, config);
+    try { inUpdateCheck.checked = false; } catch (e) { /* ignore */ }
+    renderBanner();
+  }
 
   function fmtDuration(ms) {
     const s = Math.max(0, Math.floor(ms / 1000));
@@ -1613,6 +2002,9 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
     inLang.value = config.language || 'zh_cn';
     inEos.value = String(config.eos || 3000);
     inAutoSend.checked = !!config.autoSend;
+    inTheme.value = normalizeTheme(config.theme);
+    inUpdateCheck.checked = !!config.updateCheck;
+    ui.themePreview = null;
     testResult.hidden = true;
     testResult.className = 'test-result';
     resetPwFields();
@@ -1654,6 +2046,8 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
   function closeSettings() {
     panel.hidden = true;
     resetPwFields();
+    ui.themePreview = null;
+    applyTheme(config.theme);
   }
 
   function readPanelConfig() {
@@ -1665,6 +2059,8 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
       eos: parseInt(inEos.value, 10) || 3000,
       autoSend: !!inAutoSend.checked,
       endpoint: config.endpoint || '',
+      theme: normalizeTheme(inTheme.value),
+      updateCheck: !!inUpdateCheck.checked,
     };
   }
 
@@ -1953,10 +2349,36 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
       showToast('保存失败', 'AppID、APIKey、APISecret 三项都要填', 'error', 4500);
       return;
     }
+    const prevUpdateCheck = !!config.updateCheck;
     config = Object.assign({}, config, draft);
     store.set(CFG_KEY, config);
     closeSettings();
     showToast('设置已保存', '现在点输入框里的麦克风就能说话了（Alt+M 也可以）', 'ok', 2600);
+    // 更新检查由关闭→开启时绕过节流强制检查一次
+    if (!prevUpdateCheck && config.updateCheck) checkUpdates(true);
+  });
+
+  inTheme.addEventListener('change', () => {
+    ui.themePreview = inTheme.value;
+    applyTheme(inTheme.value);
+  });
+
+  btnUpdateCheck.addEventListener('click', () => {
+    if (!config.updateCheck) {
+      showToast('更新检查未开启', '请先勾选「每日检查更新」并保存后再立即检查', 'warn', 3000);
+      return;
+    }
+    checkUpdates(true);
+  });
+
+  updateIgnore.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ignoreUpdate();
+  });
+
+  updateDisable.addEventListener('click', (e) => {
+    e.stopPropagation();
+    disableUpdatePrompt();
   });
 
   btnTest.addEventListener('click', async () => {
@@ -2034,6 +2456,12 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
   document.documentElement.appendChild(host);
   ensureMicMounted();
   updateAnchor();
+
+  /* 主题：跟随系统实时切换；更新提示按已有状态渲染；后台静默检查（24h 节流） */
+  armThemeListener();
+  applyTheme(config.theme);
+  renderBanner();
+  checkUpdates(false);
 
   /* ---------- 刷新调度：rAF 合并，避免每次 mutation / 事件同步强制布局 ---------- */
   let refreshRaf = 0;
@@ -2177,6 +2605,16 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
       toastClass: toastEl.className,
       toastTitle: toastTitle.textContent,
       toastBody: toastBody.textContent,
+      themePref: ui.themePref,
+      resolvedTheme: ui.resolvedTheme,
+      stackTheme: ui.stackTheme,
+      updateBannerHidden: updateBanner.hidden,
+      updateTitle: updateTitle.textContent,
+      updateBody: updateBody.textContent,
+      updateGoHref: updateGo.getAttribute('href') || '',
+      updateCheck: !!config.updateCheck,
+      updateState: Object.assign({}, updateState),
+      updateStored: store.get(UPDATE_STATE_KEY, null),
     });
     pageWin.__dsvDemo = (on) => {
       if (on) {
