@@ -26,9 +26,15 @@
 
 ## 界面预览
 
-| 空闲状态：输入框内的麦克风按钮 | 录音中：声波胶囊，文字实时流入 | 设置面板 |
-| --- | --- | --- |
-| ![空闲-输入框内麦克风](预览/1-空闲-输入框内麦克风.png) | ![录音中-声波胶囊-文字实时流入](预览/2-录音中-声波胶囊-文字实时流入.png) | ![设置面板](预览/3-设置面板.png) |
+| 空闲状态：输入框内的麦克风按钮 | 录音中：声波胶囊，文字实时流入 |
+| --- | --- |
+| ![空闲-输入框内麦克风](预览/1-空闲-输入框内麦克风.png) | ![录音中-声波胶囊-文字实时流入](预览/2-录音中-声波胶囊-文字实时流入.png) |
+| **右键设置面板（含权限状态行）** | **设置页「第一步：授权麦克风」** |
+| ![设置面板](预览/3-设置面板.png) | ![设置页-授权麦克风](预览/4-设置页-授权麦克风.png) |
+
+**商店徽标（300×300 PNG，透明圆角）：** ![icon-300x300](预览/icon-300x300.png)
+
+> 以上 4 张截图均为 v1.1.0 在独立临时 profile + 本地模拟 DeepSeek 页面中由真实扩展界面截取，尺寸均为 **1280×800**（符合 Microsoft Edge 加载项商店截图规格，单张均小于 100 KB），示例密钥为演示占位值，不含真实账号或密钥。可使用 `测试/ext-screenshot.mjs` 重新生成。
 
 ---
 
@@ -131,8 +137,8 @@ DeepSeek语音输入/
 │   ├── deepseek-voice-input-v1.0.0.zip # 上一版（本地备份）
 │   └── SHA256.txt                      # 当前版本 zip 的 SHA-256
 ├── 发布资料/                           # 扩展版使用说明 / Edge 加载项上架资料
-├── 预览/                               # 界面截图（README 引用）
-├── 测试/                               # Node 测试脚本（单元 / 端到端 / 真机校验）
+├── 预览/                               # v1.1.0 界面截图（4 张 1280×800）与 300×300 商店徽标
+├── 测试/                               # Node 测试脚本与预览截图生成脚本（单元 / 端到端 / 真机校验）
 ├── deepseek-voice.user.js              # Tampermonkey 油猴脚本 v2.0.0（备选安装方式）
 ├── 使用说明-油猴版.md                  # 油猴版详细说明
 ├── README.md                           # 本文件
@@ -174,6 +180,9 @@ node ext-e2e-test.mjs
 # 重新打包扩展（生成 dist/deepseek-voice-input-v1.1.0.zip 并更新 dist/SHA256.txt）
 pwsh -File ext-pack.ps1
 
+# 重新生成 预览/ 中的 v1.1.0 界面截图（4 张 1280×800；独立临时 profile + 无头 Edge + 本地模拟页）
+node ext-screenshot.mjs
+
 # 真机校验（可选）：用真实讯飞密钥走同一套鉴权与分帧协议做一次真实识别
 # 密钥仅经环境变量传入，不落盘
 # XFY_APPID=... XFY_APIKEY=... XFY_APISECRET=... node real-xfyun-check.mjs <wav 文件> [zh_cn|en_us]
@@ -194,4 +203,4 @@ pwsh -File ext-pack.ps1
 - [讯飞开放平台 · 语音听写（流式版）服务控制台](https://console.xfyun.cn/services/iat)（校验可访问：2027-01-01 HTTP 200）
 - [讯飞语音听写（流式版）WebAPI 文档](https://www.xfyun.cn/doc/asr/voicedictation/API.html)（校验可访问：2027-01-01 HTTP 200）
 - [Microsoft Learn · Publish a Microsoft Edge extension](https://learn.microsoft.com/en-us/Microsoft-edge/extensions/publish/publish-extension)（校验可访问：2027-01-01）
-- 仓库地址：原 <https://github.com/3227960837/deepseek-voice-input> 已随仓库删除失效，新仓库重建后在此更新。
+- 仓库地址：<https://github.com/3227960837/deepseek-voice-input>（问题反馈：<https://github.com/3227960837/deepseek-voice-input/issues>；隐私政策：<https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md>）
