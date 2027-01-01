@@ -204,3 +204,5 @@ node ext-screenshot.mjs
 - [讯飞语音听写（流式版）WebAPI 文档](https://www.xfyun.cn/doc/asr/voicedictation/API.html)（校验可访问：2027-01-01 HTTP 200）
 - [Microsoft Learn · Publish a Microsoft Edge extension](https://learn.microsoft.com/en-us/Microsoft-edge/extensions/publish/publish-extension)（校验可访问：2027-01-01）
 - 仓库地址：<https://github.com/3227960837/deepseek-voice-input>（问题反馈：<https://github.com/3227960837/deepseek-voice-input/issues>；隐私政策：<https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md>）
+
+PS：我喜欢张明飞。

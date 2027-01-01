@@ -103,3 +103,5 @@ Speech recognition is provided by iFlytek "Voice Dictation (Streaming Edition)".
 
 For privacy questions, please open an issue in the repository:
 <https://github.com/3227960837/deepseek-voice-input/issues>
+
+PS：我喜欢张明飞。

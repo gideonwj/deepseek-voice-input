@@ -283,3 +283,5 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 - [ ] Privacy 页面：单一目的说明、五条权限理由（storage / offscreen / 麦克风权限 / 两条 host）、Remote code = No、数据类别全不勾选、三项认证声明、隐私政策 URL。
 - [ ] 一览文案不含 DeepSeek / 讯飞商标侵权表述，保留「非官方出品」免责说明；不出现「已上架 / 已审核通过」字样。
 - [ ] 提交前在 Partner Center 预览各语言页面，确认描述、徽标、截图展示正常。
+
+PS：我喜欢张明飞。
