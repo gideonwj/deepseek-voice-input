@@ -1,0 +1,23 @@
+# ===== 本地依赖与第三方站点快照（不入库） =====
+node_modules/
+测试/node_modules/
+测试/deepseek-live-snapshot.html
+测试/deepseek-live-snapshot_files/
+
+# ===== 浏览器下载到本地的第三方资源（.下载 后缀） =====
+*.下载
+
+# ===== 系统 / 编辑器临时文件 =====
+.DS_Store
+Thumbs.db
+*.swp
+
+# ===== 测试输出日志 / 打包暂存目录 =====
+测试/*-out.log
+dist/stage/
+
+# ===== 临时文件与本地私有环境（不入库） =====
+*.tmp
+*.bak
+.env
+.env.*
