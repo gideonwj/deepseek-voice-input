@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "DeepSeek 语音输入",
+  "short_name": "DeepSeek语音",
+  "version": "1.1.0",
+  "description": "在 DeepSeek 网页版输入框内嵌麦克风按钮，调用讯飞语音听写实时把说话转成文字并流入输入框，支持完成、取消、快捷键与静音自动结束，密钥只保存在本机浏览器。",
+  "minimum_chrome_version": "109",
+  "permissions": ["storage", "offscreen"],
+  "host_permissions": [
+    "https://chat.deepseek.com/*",
+    "https://iat-api.xfyun.cn/*"
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "DeepSeek 语音输入",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://chat.deepseek.com/*"],
+      "js": ["shared/core.js", "content/content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>DeepSeek · 语音输入界面预览</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #292a2d; color: #e5e7eb; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
+    .topbar { position: fixed; top: 0; left: 0; right: 0; height: 64px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { color: #5b78ff; font-size: 21px; font-weight: 700; letter-spacing: -.3px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .pill { height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid #3f4248; background: #303134; color: #d8dbe0; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #5b78ff, #7c8dff); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+    .main { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 760px; max-width: 90vw; text-align: center; }
+    .greeting { font-size: 32px; line-height: 1.3; font-weight: 600; color: #f3f4f6; letter-spacing: .3px; }
+    .sub { margin-top: 12px; font-size: 14px; color: #989ea8; }
+    .suggests { margin-top: 26px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .suggest { padding: 8px 14px; border-radius: 999px; background: #303134; border: 1px solid #3d4046; color: #c7ccd4; font-size: 13px; }
+    .composer { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); width: 780px; max-width: 92vw; height: 108px; }
+    #fake-input { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; outline: none; border: 1px solid #42454b; border-radius: 24px; background: #303134; color: #f3f4f6; font: 15px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; padding: 17px 18px 48px; }
+    #fake-input::placeholder { color: #8a9099; }
+    .composer-chips { position: absolute; left: 18px; bottom: 13px; display: flex; gap: 8px; }
+    .chip { height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid #474a51; background: #2b2d31; color: #cbd0d8; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+    #fake-toolbar { position: absolute; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 5px; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #9fa5ae; background: transparent; cursor: default; }
+    .icon-btn svg { width: 19px; height: 19px; display: block; }
+    #fake-send { background: #4d6bfe; color: #fff; }
+    .footer-note { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 11px; color: #6f747d; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">deepseek</div>
+    <div class="topbar-right">
+      <div class="pill">开启新对话</div>
+      <div class="avatar">D</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="greeting">你好，有什么我能帮你的吗？</div>
+    <div class="sub">DeepSeek 网页版 · 语音输入实时转文字</div>
+    <div class="suggests">
+      <div class="suggest">帮我写一段代码</div>
+      <div class="suggest">解释一个概念</div>
+      <div class="suggest">整理今日待办</div>
+    </div>
+  </div>
+
+  <div class="composer">
+    <textarea id="fake-input" placeholder="给 DeepSeek 发送消息 "></textarea>
+    <div class="composer-chips">
+      <div class="chip">深度思考</div>
+      <div class="chip">联网搜索</div>
+    </div>
+    <div id="fake-toolbar">
+      <div role="button" class="icon-btn" id="fake-attach" title="附件">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-8.8 8.8a5.5 5.5 0 01-7.8-7.8l9.1-9.1a3.7 3.7 0 015.2 5.2l-9.1 9.1a1.9 1.9 0 01-2.7-2.7l8.4-8.4"/></svg>
+      </div>
+      <div role="button" class="icon-btn" id="fake-send" title="发送">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note">内容由 AI 生成，请仔细甄别</div>
+
+  <script>
+    // 与 ext-test-page.html 相同的只读测试桥（仅在 127.0.0.1/localhost 生效），用于读取 closed Shadow DOM 内胶囊/面板元素位置和状态。
+    const rpcPending = new Map();
+    let rpcSeq = 0;
+    window.addEventListener('message', (ev) => {
+      const d = ev.data;
+      if (d && d.__dsvTestRes === true && rpcPending.has(d.id)) {
+        const fn = rpcPending.get(d.id);
+        rpcPending.delete(d.id);
+        fn(d);
+      }
+    });
+    function rpc(cmd, arg, extra) {
+      return new Promise((resolve) => {
+        const id = ++rpcSeq;
+        rpcPending.set(id, (d) => { if (d.error) resolve(null); else resolve(d.result); });
+        window.postMessage(Object.assign({ __dsvTestReq: true, id, cmd, arg }, extra || {}), '*');
+        setTimeout(() => { if (rpcPending.has(id)) { rpcPending.delete(id); resolve(null); } }, 2500);
+      });
+    }
+    window.__dsvTest = {
+      state: () => rpc('state'),
+      rect: (id) => rpc('rect', id),
+      q: (sel, prop) => rpc('q', sel, prop ? { prop } : null),
+      attr: (sel, name) => rpc('attr', sel, { name }),
+    };
+    window.__dsvRect = (id) => rpc('rect', id);
+    window.__dsvState = () => rpc('state');
+    function waitReady() {
+      window.__dsvState().then((s) => {
+        if (s) { window.__DSV_READY = true; }
+        else setTimeout(waitReady, 80);
+      }).catch(() => setTimeout(waitReady, 120));
+    }
+    waitReady();
+  </script>
+</body>
+</html>

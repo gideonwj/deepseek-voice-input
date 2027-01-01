@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>DSV 模拟 DeepSeek 页面（本地测试）</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #17181b; color: #e5e7eb; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+    h3 { margin: 0; padding: 20px 40px 0; color: #9ca3af; font-weight: 500; font-size: 14px; }
+    #fake-composer { position: absolute; left: 40px; bottom: 40px; width: 660px; height: 84px; }
+    #fake-input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; font-size: 15px; padding: 12px 14px 40px; border: 1px solid #3a3c41; border-radius: 20px; background: #242528; color: #f3f4f6; outline: none; resize: none; font-family: inherit; }
+    #fake-input::placeholder { color: #7b8089; }
+    #fake-toolbar { position: absolute; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .fake-icon { width: 34px; height: 34px; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 16px; }
+    .fake-icon:hover { background: rgba(128,128,128,.18); }
+    #fake-send { width: 34px; height: 34px; border-radius: 50%; background: #4d6bfe; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+    #other { position: fixed; left: 40px; top: 120px; color: #6b7280; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h3>模拟 DeepSeek 聊天页（仅本地测试用）</h3>
+  <div id="other">点空白处测试关闭面板</div>
+  <div id="fake-composer">
+    <textarea id="fake-input" placeholder="给 DeepSeek 发送消息 "></textarea>
+    <div id="fake-toolbar">
+      <div role="button" class="fake-icon" id="fake-attach" title="附件">📎</div>
+      <div style="width: fit-content;"><div role="button" class="fake-icon" id="fake-send" title="发送">↑</div></div>
+    </div>
+  </div>
+
+  <script>
+    // 场景：ok=完整流程（含实时流入输入框、取消还原、设置面板）；silent=服务端直接给最终结果；error=讯飞返回 11200
+    // 本页只负责：GM_* 模拟、挂载脚本、暴露状态与元素坐标；
+    // 所有点击都由 e2e-test.mjs 通过 CDP Input.dispatchMouseEvent 发真实鼠标事件。
+    const MODE = new URLSearchParams(location.search).get('mode') || 'ok';
+    const APP_ID = MODE === 'error' ? 'badapp' : (MODE === 'silent' ? 'silentapp' : 'testapp');
+
+    const store = {
+      dsv_test_mode: true,
+      dsv_config_v1: {
+        appId: APP_ID,
+        apiKey: 'testkey',
+        apiSecret: 'testsecret',
+        language: 'zh_cn',
+        eos: 2000,
+        autoSend: false,
+        endpoint: 'ws://127.0.0.1:' + location.port + '/v2/iat',
+      },
+    };
+    const savedCalls = [];
+    window.GM_getValue = (k, d) => (k in store ? store[k] : d);
+    window.GM_setValue = (k, v) => { savedCalls.push({ key: k, value: JSON.parse(JSON.stringify(v)) }); store[k] = v; };
+    window.GM_registerMenuCommand = () => {};
+
+    window.addEventListener('error', (e) => { const el = document.getElementById('other'); if (el) el.textContent = 'PAGE ERROR: ' + e.message; });
+
+    const report = { mode: MODE, loaded: false };
+    window.__DSV_REPORT = report;
+
+    const script = document.createElement('script');
+    script.src = '/deepseek-voice.user.js';
+    script.onerror = () => { report.loaded = false; report.error = 'userscript load failed'; window.__DSV_READY = true; };
+    script.onload = () => {
+      report.loaded = true;
+      const t0 = Date.now();
+      const waitRoot = setInterval(() => {
+        const hostEl = document.getElementById('dsv-root');
+        const inlineEl = document.getElementById('dsv-inline-mic');
+        if (!hostEl || !hostEl.shadowRoot) {
+          if (Date.now() - t0 > 5000) { clearInterval(waitRoot); report.error = 'no #dsv-root'; window.__DSV_READY = true; }
+          return;
+        }
+        const sr = hostEl.shadowRoot;
+        const mic = sr.getElementById('mic');
+        const gear = sr.getElementById('gear');
+        const panel = sr.getElementById('panel');
+        const toast = sr.getElementById('toast');
+        const titleEl = sr.getElementById('toast-title');
+        const bodyEl = sr.getElementById('toast-body');
+        const capsule = sr.getElementById('capsule');
+        const capStatus = sr.getElementById('cap-status');
+        const capTime = sr.getElementById('cap-time');
+        const input = document.getElementById('fake-input');
+
+        let sawRecording = false, sawLivePartial = false, sawCapsule = false;
+        report.shadowFound = true;
+        report.gearExists = !!gear;
+        report.panelExists = !!panel;
+
+        function rectOf(el) {
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, left: r.left, top: r.top, w: r.width, h: r.height };
+        }
+        window.__dsvRect = (id) => {
+          if (id === 'mic') {
+            const im = document.getElementById('dsv-inline-mic');
+            if (im && im.getBoundingClientRect().width > 0) return rectOf(im);
+          }
+          return rectOf(sr.getElementById(id));
+        };
+        window.__dsvState = () => {
+          const im = document.getElementById('dsv-inline-mic');
+          const imCls = im ? im.className : '';
+          if (imCls.includes('dsv-recording') || (capsule && !capsule.hidden && capStatus.textContent.includes('正在听'))) sawRecording = true;
+          if (input.value && (input.value.includes('你好') || input.value.includes('静默'))) sawLivePartial = sawLivePartial || (capsule && !capsule.hidden);
+          if (capsule && !capsule.hidden) sawCapsule = true;
+          const ui = window.__dsvUiState ? window.__dsvUiState() : {};
+          return {
+            placement: ui.placement || (im && im.isConnected ? 'inline' : 'floating'),
+            inlineMicExists: !!im && im.isConnected,
+            inlineMicParentId: im && im.parentElement ? im.parentElement.id : '',
+            inlineMicClass: imCls,
+            capsuleHidden: capsule.hidden,
+            capsuleClass: capsule.className || '',
+            capStatus: capStatus.textContent || '',
+            capTime: capTime.textContent || '',
+            toastClass: toast.className || '',
+            toastHidden: !!toast.hidden,
+            toastTitle: titleEl.textContent || '',
+            toastBody: bodyEl.textContent || '',
+            panelHidden: panel.hidden,
+            panelValues: {
+              appId: sr.getElementById('in-appid').value,
+              apiKey: sr.getElementById('in-apikey').value,
+              apiSecret: sr.getElementById('in-apisecret').value,
+              lang: sr.getElementById('in-lang').value,
+              eos: sr.getElementById('in-eos').value,
+              autoSend: sr.getElementById('in-autosend').checked,
+            },
+            inputValue: input.value,
+            selectionStart: input.selectionStart,
+            selectionEnd: input.selectionEnd,
+            savedCalls: savedCalls.slice(),
+            sawRecordingClass: sawRecording,
+            sawLivePartial,
+            sawCapsule,
+            at: Date.now() - t0,
+          };
+        };
+        window.__DSV_READY = true;
+      }, 40);
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
