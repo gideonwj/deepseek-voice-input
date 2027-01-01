@@ -343,7 +343,7 @@ async function runMode(mode) {
       check(mode, '讯飞返回 11200 时：出现 error 提示、胶囊消失、按钮回到空闲',
         !!fin && /toast error/.test(fin.toastClass || '') && fin.inlineMicClass === '' && fin.capsuleHidden, fin && { cls: fin.toastClass, micCls: fin.inlineMicClass, cap: fin.capsuleHidden });
       const msgText = (fin && (fin.toastTitle + ' ' + fin.toastBody)) || '';
-      check(mode, '错误提示为中文且包含错误码 11200 / 授权 / 应用', /11200|授权|应用/.test(msgText), msgText);
+      check(mode, '错误提示为中文且照录官方错误码表原文（11200 → 总调用量超过上限…）', /讯飞错误 11200：总调用量超过上限、功能未授权或授权已过期。处理方式：查看当前套餐用量是否已到上线/.test(msgText), msgText);
       check(mode, '出错后输入框还原为原有文字、未被写入识别内容', !!fin && fin.inputValue === BASE_TEXT, fin && fin.inputValue);
     }
   } catch (e) {

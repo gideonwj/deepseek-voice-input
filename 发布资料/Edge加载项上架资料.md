@@ -58,7 +58,7 @@
 - 点开即录：页面加载 / 输入框聚焦时预热后台与离屏文档（不碰麦克风）；点击后立即显示「正在听…」，麦克风采集与讯飞建连并行，握手期间缓存的音频连接成功即补发。
 - 自动发送不谎报：开启自动发送后会检查输入框是否真的被清空，未确认发出时提示手动按回车发送。
 - 关页释放：关闭标签页或刷新页面时立即取消会话、释放麦克风与讯飞连接。
-- 错误提示本地化：11200 授权失败、11201 额度或并发受限等错误码翻译成中文说明；麦克风权限失败给出准确操作指引。
+- 错误提示本地化：讯飞错误码直接照录官方《语音听写（流式版）WebAPI 文档》错误码表原文，提示「错误描述 + 处理方式」（如 11200 总调用量超过上限、功能未授权或授权已过期，11201 日流控超限）；麦克风权限失败给出准确操作指引。
 
 **使用步骤**
 
@@ -114,7 +114,7 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 - Instant start: the background worker and offscreen document are pre-warmed on page load / input focus without touching the microphone; clicking the mic immediately shows "Listening…", microphone capture and the iFlytek WebSocket connect in parallel, and audio buffered during the handshake is flushed right after the socket opens.
 - Honest auto-send: when auto-send is enabled, the extension checks whether the input box was actually cleared and only reports "Inserted and sent" when confirmed, otherwise it tells you to press Enter manually.
 - Release on close: closing the tab or reloading the page cancels the session immediately and releases the microphone and the WebSocket.
-- Localized error messages: error codes such as 11200 (authorization failed) and 11201 (quota / concurrency limited) are explained in plain language; microphone permission failures give accurate guidance.
+- Localized error messages: iFlytek error codes are shown with the official error description and handling text from the iFlytek "Speech Dictation (Streaming) WebAPI" documentation (e.g. 11200: total calls over limit, feature unauthorized or authorization expired; 11201: daily rate limit exceeded); microphone permission failures give accurate guidance.
 
 **How to use**
 

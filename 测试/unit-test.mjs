@@ -89,10 +89,13 @@ await ok('extractWsText 正确拼接 ws[].cw[].w 并容忍缺字段', () => {
   assert.equal(us.extractWsText({ result: { ws: 'bad' } }), '');
 });
 
-// 6. 错误码中文说明
-await ok('describeError 给出中文原因并保留未知码原始信息', () => {
-  assert.ok(us.describeError(11200, 'no license').includes('语音听写'));
-  assert.ok(us.describeError(11201, '').includes('11201'));
+// 6. 错误码中文说明（照录讯飞官方《语音听写（流式版）WebAPI 文档》错误码表原文）
+await ok('describeError 按官方错误码表原文展示并保留未知码原始信息', () => {
+  assert.equal(Object.keys(us.ERROR_TEXT).length, 34);
+  assert.equal(us.describeError(11200, 'no license'), '讯飞错误 11200：总调用量超过上限、功能未授权或授权已过期。处理方式：查看当前套餐用量是否已到上线');
+  assert.equal(us.describeError(11201, ''), '讯飞错误 11201：日流控超限。处理方式：可联系商务提高每日调用次数');
+  assert.equal(us.describeError(10313, ''), '讯飞错误 10313：appid为空。处理方式：检查common参数是否正确上传，或common中的app_id参数是否正确上传或是否为空');
+  assert.equal(us.describeError(10005, ''), '讯飞错误 10005：appid授权失败。处理方式：确认appid是否正确，是否开通了听写服务');
   assert.ok(us.describeError(99999, 'oops').includes('99999') && us.describeError(99999, 'oops').includes('oops'));
 });
 
