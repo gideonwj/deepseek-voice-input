@@ -50,7 +50,7 @@
 ### 7. 联系我们
 
 如有隐私相关问题，请到仓库 Issues 区提交反馈：
-<https://github.com/3227960837/deepseek-voice-input/issues>
+<https://github.com/gideonwj/deepseek-voice-input/issues>
 
 ---
 
@@ -102,6 +102,6 @@ Speech recognition is provided by iFlytek "Voice Dictation (Streaming Edition)".
 ### 7. Contact
 
 For privacy questions, please open an issue in the repository:
-<https://github.com/3227960837/deepseek-voice-input/issues>
+<https://github.com/gideonwj/deepseek-voice-input/issues>
 
 PS：我愛张芸菲 ❤️

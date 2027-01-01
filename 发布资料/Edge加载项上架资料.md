@@ -1,8 +1,8 @@
 # Microsoft Edge 加载项商店 · 上架材料包（v1.1.0）
 
 > 用途：照着本文件在 Microsoft Partner Center 提交「DeepSeek 语音输入」扩展。
-> 仓库：<https://github.com/3227960837/deepseek-voice-input>
-> 隐私政策 URL：<https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md>
+> 仓库：<https://github.com/gideonwj/deepseek-voice-input>
+> 隐私政策 URL：<https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md>
 > 打包文件：`dist/deepseek-voice-input-v1.1.0.zip`（zip 根目录即 `manifest.json`；旧 `dist/deepseek-voice-input-v1.0.0.zip` 仅留作本地备份）
 >
 > **状态说明：本扩展尚未提交审核、尚未在 Edge 加载项商店上架。** 以下材料为提交前准备，不代表已通过 Microsoft 审核；Partner Center 账号是否已注册、开发者身份是否已认证，以实际登录状态为准。
@@ -16,9 +16,9 @@
 | 产品名称 | DeepSeek 语音输入 | DeepSeek Voice Input |
 | 类别（Category） | Productivity（效率） | Productivity |
 | 价格（Price） | 免费 | Free |
-| 支持网站（Website） | https://github.com/3227960837/deepseek-voice-input | https://github.com/3227960837/deepseek-voice-input |
-| 联系 / 支持（Support contact） | https://github.com/3227960837/deepseek-voice-input/issues | https://github.com/3227960837/deepseek-voice-input/issues |
-| 隐私政策 URL | https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md | Same URL |
+| 支持网站（Website） | https://github.com/gideonwj/deepseek-voice-input | https://github.com/gideonwj/deepseek-voice-input |
+| 联系 / 支持（Support contact） | https://github.com/gideonwj/deepseek-voice-input/issues | https://github.com/gideonwj/deepseek-voice-input/issues |
+| 隐私政策 URL | https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md | Same URL |
 | 年龄分级（Age rating） | 不含成人内容，适合所有年龄段（Mature content 复选框**不勾选**） | No mature content; suitable for all ages (leave the Mature content checkbox **unchecked**) |
 | 默认语言 | 中文（简体），English (United States) 双语填写 | Bilingual: zh-CN and en-US |
 
@@ -246,7 +246,7 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 3. **上传包（Packages）**：上传 `dist/deepseek-voice-input-v1.1.0.zip`；确认 zip 根目录直接是 `manifest.json`（manifest 内 name / version / permissions 与本材料一致，version 为 1.1.0，short_name 为「DeepSeek语音」，minimum_chrome_version 为 109）。
 4. **Availability（可用性）**：选择上架市场与可见性，保存并继续。
 5. **Properties（属性）**：类别选 Productivity；Website 填仓库 URL；Support contact 填 Issues URL；Mature content 不勾选；保存并继续。
-6. **Privacy（隐私）**：填写 Single Purpose Description；逐条填写第 4 节的权限理由（storage、offscreen、麦克风权限、两条 host 权限）；Remote code 选 No；Data usage 全部不勾选并完成三项认证；填写隐私政策 URL（`https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md`，已随新仓库推送 `main` 生效）。
+6. **Privacy（隐私）**：填写 Single Purpose Description；逐条填写第 4 节的权限理由（storage、offscreen、麦克风权限、两条 host 权限）；Remote code 选 No；Data usage 全部不勾选并完成三项认证；填写隐私政策 URL（`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`，已随新仓库推送 `main` 生效）。
 7. **Store listings（商店一览）**：添加中文（简体）与 English (United States)；逐语言填写产品名称、简短描述、详细描述，上传 `预览/icon-300x300.png` 徽标与 `预览/` 四张 1280×800 截图，填搜索关键词；保存草稿。
 8. **提交审核**：在 Store listings / Submit 页面填写 Notes for certification（见第 8 节），点击 Publish / Submit 提交。审核结果与时长由 Microsoft 决定，期间不要对外声称「已上架」。
 
@@ -258,9 +258,9 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 >
 > **First-run microphone permission (important):** the microphone is captured in an MV3 offscreen document, which cannot show a permission prompt. So after installing, first open the extension's options page (click the extension icon), click the **"Authorize microphone"** button at the top under "Step 1: Authorize microphone" and choose **Allow** in the prompt (one time only). Then enter your own iFlytek (Xunfei) Open Platform credentials (AppID, APIKey, APISecret) for the "Voice Dictation (Streaming Edition)" service and click "Test connection". No developer test account or secret is provided; the extension cannot transcribe audio without the reviewer's own iFlytek credentials. If you click the in-page microphone on chat.deepseek.com before authorizing, the extension shows guidance and opens the options page automatically.
 >
-> The extension runs only on chat.deepseek.com and connects solely to wss://iat-api.xfyun.cn/v2/iat. It uses Manifest V3, contains no remote code, no eval, no analytics and no advertising. Credentials and preferences are stored locally in chrome.storage.local and are never uploaded. The microphone is accessed only while the user actively records; audio is never persisted (only buffered in memory for the current transcription). The permission can be revoked in edge://settings/content/microphone. Privacy policy: https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md
+> The extension runs only on chat.deepseek.com and connects solely to wss://iat-api.xfyun.cn/v2/iat. It uses Manifest V3, contains no remote code, no eval, no analytics and no advertising. Credentials and preferences are stored locally in chrome.storage.local and are never uploaded. The microphone is accessed only while the user actively records; audio is never persisted (only buffered in memory for the current transcription). The permission can be revoked in edge://settings/content/microphone. Privacy policy: https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md
 >
-> Support: https://github.com/3227960837/deepseek-voice-input/issues
+> Support: https://github.com/gideonwj/deepseek-voice-input/issues
 
 **中文对照：**
 
@@ -278,7 +278,7 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 - [x] 包内无远程脚本、无外部 CDN 引用、无 eval / 远程 Wasm。
 - [x] 本机 Edge 开发人员模式实测通过：加载扩展 → 填密钥 → 测试连接 → 录音 → 文字流入 → 完成定稿；取消 / Esc 还原正常；自动发送开关可用。
 - [x] 徽标 300×300 PNG 已制作（`预览/icon-300x300.png`）；四张截图均为 1280×800 PNG（`预览/`），单张小于 1 MB，图片无真实密钥、账号与隐私内容。
-- [x] 隐私政策 URL 可公开访问：`https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md`（新仓库已推送 `main` 分支根目录 `PRIVACY.md`）。
+- [x] 隐私政策 URL 可公开访问：`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`（新仓库已推送 `main` 分支根目录 `PRIVACY.md`）。
 - [ ] 商店一览双语填写完整：名称、简短描述、详细描述、徽标、截图、类别、搜索词。
 - [ ] Privacy 页面：单一目的说明、五条权限理由（storage / offscreen / 麦克风权限 / 两条 host）、Remote code = No、数据类别全不勾选、三项认证声明、隐私政策 URL。
 - [ ] 一览文案不含 DeepSeek / 讯飞商标侵权表述，保留「非官方出品」免责说明；不出现「已上架 / 已审核通过」字样。
