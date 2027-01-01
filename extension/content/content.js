@@ -7,33 +7,15 @@
 'use strict';
 
 const DSV = self.DSV;
+const SEL = self.DSV_SELECTORS || null; // 选择器单一事实源：extension/shared/selectors.js（缺失时可降级，不抛错）
 const LOG = '[DeepSeek语音]';
 
 /* =====================================================================
  * 把识别文字写进 DeepSeek 输入框（React 受控 textarea）
  * ===================================================================== */
-function isVisible(el) {
-  if (!el || !el.getBoundingClientRect) return false;
-  const r = el.getBoundingClientRect();
-  if (r.width < 40 || r.height < 10) return false;
-  const cs = getComputedStyle(el);
-  return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
-}
-
+/* 选择器规则已收敛到 shared/selectors.js（单一事实源）；此处只保留调用包装（模块缺失时返回 null）。 */
 function findEditable() {
-  const areas = Array.from(document.querySelectorAll('textarea')).filter(isVisible);
-  if (areas.length) {
-    const preferred = areas.find((t) => /DeepSeek|发送消息/i.test(t.getAttribute('placeholder') || ''));
-    if (preferred) return preferred;
-    areas.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom);
-    return areas[0];
-  }
-  const editables = Array.from(document.querySelectorAll('[contenteditable="true"]')).filter(isVisible);
-  if (editables.length) {
-    editables.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom);
-    return editables[0];
-  }
-  return null;
+  return SEL ? SEL.findEditable(document, window) : null;
 }
 
 function insertIntoTextarea(el, text) {
@@ -228,6 +210,10 @@ function saveConfig(partial) {
 }
 
 async function init() {
+  if (!SEL) {
+    console.error(LOG, '选择器模块未加载（shared/selectors.js），已停止初始化');
+    return;
+  }
   await loadConfig();
 
   if (document.getElementById('dsv-root')) return;
@@ -354,28 +340,7 @@ async function init() {
   let micPlacement = 'none';
 
   function findInlineContainer() {
-    const ta = findEditable();
-    if (!ta) return null;
-    const r = ta.getBoundingClientRect();
-    if (r.width < 100) return null;
-    const cands = Array.from(document.querySelectorAll('[role="button"], button')).filter((b) => {
-      if (b === inlineBtn || b.closest('#dsv-root')) return false;
-      const cs = getComputedStyle(b);
-      if (cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') return false;
-      const q = b.getBoundingClientRect();
-      if (q.width < 20 || q.height < 20 || q.width > 90 || q.height > 90) return false;
-      return q.left >= r.left + r.width * 0.45 && q.right <= r.right + 140 && q.top >= r.top - 16 && q.bottom <= r.bottom + 96;
-    });
-    for (const b of cands) {
-      let p = b.parentElement;
-      for (let depth = 0; depth < 3 && p && p !== document.body; depth++, p = p.parentElement) {
-        const pr = p.getBoundingClientRect();
-        if (pr.width > 280) break;
-        const others = cands.filter((x) => x !== b && p.contains(x));
-        if (others.length) return p;
-      }
-    }
-    return null;
+    return SEL ? SEL.findInlineContainerDetailed(document, window, { excludeEl: inlineBtn }).el : null;
   }
 
   function ensureMicMounted() {

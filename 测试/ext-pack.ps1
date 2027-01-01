@@ -22,6 +22,7 @@ $runtimeFiles = @(
   'options.js',
   'options.css',
   'shared\core.js',
+  'shared\selectors.js',
   'content\content.js',
   'icons\16.png',
   'icons\32.png',
