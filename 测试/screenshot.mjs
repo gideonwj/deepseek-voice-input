@@ -1,4 +1,4 @@
-// 用无头 Edge + 本地 mock 讯飞服务，对新版（豆包风格）语音输入界面截图，供预览。
+// 用无头 Edge + 本地 mock 讯飞服务，对新版（内嵌式）语音输入界面截图，供预览。
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';

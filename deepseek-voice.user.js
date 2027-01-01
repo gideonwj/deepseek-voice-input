@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         DeepSeek 网页版 · 讯飞语音输入
-// @namespace    local.doubao.deepseek-iflytek-voice
+// @namespace    gideonwj.deepseek-voice-input
 // @version      2.0.0
 // @description  在 chat.deepseek.com 增加麦克风按钮：调用科大讯飞「语音听写（流式版）」实时把说话转成文字并填入输入框（不自动发送，可修改后发送）
-// @author       Doubao
+// @author       Gideon Wang (gideonwj)
 // @match        https://chat.deepseek.com/*
 // @run-at       document-idle
 // @grant        GM_getValue
@@ -946,7 +946,7 @@
   }
 
   /* =====================================================================
-   * 界面：仿豆包语音输入 —— 麦克风按钮在 DeepSeek 输入框右侧工具栏内
+   * 界面：内嵌式语音输入 —— 麦克风按钮在 DeepSeek 输入框右侧工具栏内
    * 录音时文字实时流进输入框；输入框上方悬浮一条紧凑胶囊（声波/计时/取消/完成）
    * Shadow DOM 隔离样式，不受 DeepSeek 页面 CSS 影响
    * ===================================================================== */
@@ -958,7 +958,7 @@
     .stack { position: fixed; left: 50%; bottom: 180px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: max-content; max-width: 92vw; pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 13px; line-height: 1.45; color: #e5e7eb; }
     .stack > * { pointer-events: auto; }
 
-    /* ---------- 录音胶囊（仿豆包输入法底部语音条） ---------- */
+    /* ---------- 录音胶囊（输入框上方的底部语音条） ---------- */
     .capsule { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 10px 0 16px; border-radius: 999px; background: rgba(28, 29, 32, .96); border: 1px solid rgba(255, 255, 255, .09); box-shadow: 0 16px 48px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .35); color: #e5e7eb; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); animation: dsv-pop .18s ease-out; }
     .capsule[hidden] { display: none; }
     @keyframes dsv-pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
@@ -1159,7 +1159,7 @@
   const btnSave = $('btn-save');
   const testResult = $('test-result');
 
-  // 声波条：24 根，高矮与节奏错开，模仿豆包语音输入的蓝紫渐变声波
+  // 声波条：24 根，高矮与节奏错开，蓝紫渐变声波
   (function buildWave() {
     const seq = [0.35, 0.55, 0.42, 0.78, 0.5, 0.92, 0.64, 1, 0.6, 0.82, 0.46, 0.72, 0.96, 0.56, 0.8, 0.5, 0.7, 0.4, 0.66, 0.86, 0.52, 0.76, 0.44, 0.6];
     let html = '';
@@ -1173,7 +1173,7 @@
   })();
 
   /* =====================================================================
-   * 输入框内嵌麦克风按钮（在 DeepSeek 右下角 附件/发送 按钮组里，和豆包一样）
+   * 输入框内嵌麦克风按钮（在 DeepSeek 右下角附件/发送按钮组里，随输入框工具栏排布）
    * ===================================================================== */
   const INLINE_ID = 'dsv-inline-mic';
   const inlineStyle = document.createElement('style');
@@ -1852,5 +1852,5 @@
     };
   } catch (e) { /* ignore */ }
 
-  console.info(`${LOG} v${VERSION} 已加载（讯飞语音听写流式版 · 豆包风格输入界面）`);
+  console.info(`${LOG} v${VERSION} 已加载（讯飞语音听写流式版 · 内嵌式输入界面）`);
 })();

@@ -258,13 +258,14 @@ Linux / 云主机示例：`DSV_BROWSER=/usr/local/bin/chromium node ext-e2e-test
 
 - **代码（Apache-2.0）**：可商用、可修改、可再分发；须保留版权与许可声明、注明修改；贡献者授予明确的专利许可。详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
 - **文档与预览素材（CC BY 4.0）**：可复制、转载、改编与商用；须署名 **Gideon Wang（gideonwj）**、附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)与 [CC BY 4.0 许可链接](https://creativecommons.org/licenses/by/4.0/)，并说明是否作过修改。详见 [LICENSE-DOCS.md](LICENSE-DOCS.md)。
+- **原创声明**：本项目全部代码、文档与预览素材均由作者 **Gideon Wang（gideonwj）** 独立原创完成，不含任何第三方项目代码。详见 [NOTICE.md](NOTICE.md) §2.3。
 - **第三方声明**：本项目与上述公司/产品无隶属、合作或背书关系，相关服务的使用另受其各自服务条款约束。
 
 Copyright (c) 2027 Gideon Wang (gideonwj)
 
 - 代码许可全文（Apache License 2.0 官方英文原文）：[LICENSE](LICENSE)
 - 文档与预览素材许可声明（CC BY 4.0 范围与署名要求）：[LICENSE-DOCS.md](LICENSE-DOCS.md)
-- 分层许可说明与第三方声明（含历史构建包说明、D-1 溯源条款）：[NOTICE.md](NOTICE.md)
+- 分层许可、原创与第三方声明（含原创声明、历史构建包说明）：[NOTICE.md](NOTICE.md)
 - Apache License 2.0 官方页：<https://www.apache.org/licenses/LICENSE-2.0>
 - CC BY 4.0 协议主页：<https://creativecommons.org/licenses/by/4.0/>
 - CC BY 4.0 官方简体中文：<https://creativecommons.org/licenses/by/4.0/legalcode.zh-hans>

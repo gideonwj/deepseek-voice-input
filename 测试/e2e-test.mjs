@@ -281,7 +281,7 @@ async function runMode(mode) {
         !!rec && rec.inlineMicClass.includes('dsv-recording') && rec.capsuleHidden === false && rec.capStatus.includes('正在听'), rec && { cls: rec.inlineMicClass, capHidden: rec.capsuleHidden, status: rec.capStatus });
       check(mode, '胶囊里出现声波与计时（00:00 起步）', !!rec && /^\d\d:\d\d$/.test(rec.capTime || ''), rec && rec.capTime);
 
-      // 录音过程中：识别到的中间结果实时流进 DeepSeek 输入框（豆包式边听边上字）
+      // 录音过程中：识别到的中间结果实时流进 DeepSeek 输入框（边听边上字）
       const live = await waitFor((s) => s.inputValue === BASE_TEXT + '你好，' && !s.capsuleHidden && s.inlineMicClass.includes('dsv-recording'), 8000);
       check(mode, '说话过程中文字实时流进输入框（原有文字 + 你好，）且仍在录音中',
         !!live && live.inputValue === BASE_TEXT + '你好，' && live.inlineMicClass.includes('dsv-recording') && !live.capsuleHidden, live && { val: live.inputValue, cls: live.inlineMicClass, capHidden: live.capsuleHidden });

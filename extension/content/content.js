@@ -79,7 +79,7 @@ function insertTextToPage(text) {
 }
 
 /* =====================================================================
- * 界面样式（Shadow DOM 隔离，移植自 v2.0.0 豆包风格）
+ * 界面样式（Shadow DOM 隔离，沿用 v2.0.0 内嵌式界面）
  * ===================================================================== */
 const CSS = `
   :host { all: initial; }
@@ -1310,7 +1310,7 @@ async function init() {
     window.__dsvTestBridgeReady = true;
   }
 
-  console.info(`${LOG} v${DSV.VERSION} 已加载（讯飞语音听写流式版 · 豆包风格输入界面）`);
+  console.info(`${LOG} v${DSV.VERSION} 已加载（讯飞语音听写流式版 · 内嵌式输入界面）`);
 }
 
 init().catch((e) => console.error(LOG, '初始化失败', e));

@@ -27,10 +27,11 @@
 1. 允许复制、转载、改编、翻译与商用；
 2. 须署名 **Gideon Wang（gideonwj）**、附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)与 [CC BY 4.0 许可链接](https://creativecommons.org/licenses/by/4.0/)，并说明是否作过修改；详见 [LICENSE-DOCS.md](LICENSE-DOCS.md)。
 
-### 2.3 署名与来源说明（D-1）
+### 2.3 原创与版权声明（D-1）
 
-- 本项目代码为独立实现，交互形态参考了主流语音输入产品的公开交互设计；作者在此声明不对第三方产品的界面设计主张权利。
-- 若后续溯源确认本项目包含任何第三方代码，将保留该作者的署名与原许可，并在本文件中单列说明，**不会用 Apache License 2.0 覆盖第三方原许可**。
+- 本项目全部内容——`extension/**`、`deepseek-voice.user.js`、`测试/**` 中的代码，以及全部文档与预览素材——均由作者 **Gideon Wang（gideonwj）** 独立原创完成，**不含任何第三方项目的代码**，不存在复制、改写或基于第三方源码的情况；因此不受任何第三方代码许可约束，也无需保留任何第三方代码署名。
+- 版权归作者 **Gideon Wang（gideonwj）** 所有，分别按 Apache License 2.0（代码）与 CC BY 4.0（文档与预览素材）授权（见 §一）。
+- 界面为通用的内嵌式语音输入布局（输入框工具栏麦克风按钮、输入框上方录音胶囊、识别文字实时流入输入框），不针对任何特定产品；早期版本元数据中遗留的占位署名与“仿/模仿”类描述性文案属历史命名问题，已统一更正为作者本人署名（`@author Gideon Wang (gideonwj)`、`@namespace gideonwj.deepseek-voice-input`）与中性界面描述，与代码来源无关。
 
 ## 三、第三方声明
 

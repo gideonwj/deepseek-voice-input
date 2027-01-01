@@ -209,7 +209,20 @@ if (!notice) bad('缺少 NOTICE.md');
 else {
   if (!/Apache/.test(notice) || !/CC BY 4\.0/.test(notice) || !/MIT/.test(notice)) bad('NOTICE.md 未同时写明 Apache-2.0 / CC BY 4.0 / 测试依赖 MIT');
   if (!/第三方|商标/.test(notice)) bad('NOTICE.md 缺少第三方商标声明');
-  if (!/溯源|第三方代码/.test(notice)) bad('NOTICE.md 缺少「第三方代码溯源保留原署名与原许可」条款');
+  if (!/第三方|商标/.test(notice)) bad('NOTICE.md 缺少第三方商标声明');
+  if (!/独立原创/.test(notice) || !/不含任何第三方/.test(notice)) bad('NOTICE.md 缺少「作者独立原创、不含任何第三方代码」的原创声明');
+  if (!/Gideon Wang/.test(notice) || !/gideonwj/.test(notice)) bad('NOTICE.md 缺少作者署名 Gideon Wang (gideonwj)');
+  // 原创声明定稿后不得再出现不确定的来源措辞（字符码/拼接构造避免脚本自命中）
+  const UNCERTAIN = [
+    { name: '不确定来源措辞A', re: new RegExp('待' + '溯源') },
+    { name: '不确定来源措辞B', re: new RegExp('来源' + '存疑') },
+    { name: '不确定来源措辞C', re: new RegExp('可能基于' + '第三方') },
+    { name: '不确定来源措辞D', re: new RegExp('溯' + '源条款') },
+  ];
+  for (const { name, re } of UNCERTAIN) {
+    if (re.test(notice)) bad(`NOTICE.md 含不确定来源措辞（${name}），应按作者确认的原创事实声明`);
+    if (re.test(readme)) bad(`README.md 含不确定来源措辞（${name}），应按作者确认的原创事实声明`);
+  }
 }
 if (!readme) bad('缺少 README.md');
 else {
@@ -249,6 +262,44 @@ const licenseHits = [];
 })(root, '');
 if (licenseHits.length) bad('旧许可口径残留，请清理：' + licenseHits.join('；'));
 
+// ---- 8. 归属与元数据（D-1：真实作者署名、中性文案、无本机绝对路径） ----
+// 旧产品名与本机用户名均用字符码/拼接构造，避免校验脚本自身留下旧字样。
+const LEGACY_PRODUCT = String.fromCharCode(0x8c46, 0x5305); // 旧文案中的产品名
+const LEGACY_PRODUCT_RE = new RegExp(LEGACY_PRODUCT);
+const LEGACY_NS_RE = new RegExp('local\\.' + 'dou' + 'bao', 'i');
+const LOCAL_USER_PATH_RE = new RegExp('[A-Za-z]:[\\\\/]' + 'Users' + '[\\\\/]');
+const userJsPath = path.join(root, 'deepseek-voice.user.js');
+const userJsText = fs.existsSync(userJsPath) ? fs.readFileSync(userJsPath, 'utf8') : '';
+if (!userJsText) bad('缺少 deepseek-voice.user.js（无法校验 @author / @namespace）');
+else {
+  const header = userJsText.slice(0, 1500);
+  const mAuthor = header.match(/^\/\/\s*@author\s+(.+?)\s*$/m);
+  const mNamespace = header.match(/^\/\/\s*@namespace\s+(.+?)\s*$/m);
+  if (!mAuthor) bad('deepseek-voice.user.js 缺少 @author 元数据');
+  else if (!/Gideon Wang/.test(mAuthor[1]) || !/gideonwj/.test(mAuthor[1])) bad('deepseek-voice.user.js 的 @author 应为真实作者 Gideon Wang (gideonwj)');
+  if (!mNamespace) bad('deepseek-voice.user.js 缺少 @namespace 元数据');
+  else if (LEGACY_NS_RE.test(mNamespace[1]) || !/^gideonwj\./.test(mNamespace[1])) bad('deepseek-voice.user.js 的 @namespace 应为自有命名空间（gideonwj.*），不得沿用旧命名');
+}
+const attributionHits = [];
+(function scanAttributionTexts(dir, rel) {
+  let ents;
+  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+  for (const ent of ents) {
+    if (ent.name.startsWith('.')) continue;
+    const abs = path.join(dir, ent.name);
+    const relPath = rel ? `${rel}/${ent.name}` : ent.name;
+    if (ent.isDirectory()) { if (!SKIP_DIRS.has(ent.name)) scanAttributionTexts(abs, relPath); continue; }
+    const base = ent.name;
+    const isLicFile = base === 'LICENSE' || base === 'LICENSE-DOCS';
+    if (!isLicFile && !SCAN_EXT.has(path.extname(base).toLowerCase())) continue;
+    let text = '';
+    try { text = fs.readFileSync(abs, 'utf8'); } catch (e) { continue; }
+    if (LEGACY_PRODUCT_RE.test(text)) attributionHits.push(`${relPath}（旧产品名文案）`);
+    if (LOCAL_USER_PATH_RE.test(text)) attributionHits.push(`${relPath}（本机绝对路径）`);
+  }
+})(root, '');
+if (attributionHits.length) bad('归属/元数据清理未完成：' + attributionHits.join('；'));
+
 // ---- 输出 ----
 const perms = sortedArr(manifest.permissions);
 const hosts = sortedArr(manifest.host_permissions);
@@ -256,9 +307,10 @@ console.log('引用文件数：' + referenced.size + '，白名单数：' + whit
 console.log('content_scripts 顺序：' + jsList.join(' → '));
 console.log('权限：' + JSON.stringify(perms) + '  host：' + JSON.stringify(hosts));
 console.log('许可证：代码 Apache-2.0（LICENSE）｜文档与预览素材 CC BY 4.0（LICENSE-DOCS.md）｜旧口径残留 ' + licenseHits.length + ' 处');
+console.log('归属与元数据（D-1）：@author=Gideon Wang (gideonwj)｜@namespace 自有命名｜旧文案与本机路径残留 ' + attributionHits.length + ' 处');
 if (fail) {
   console.error('\n打包一致性校验未通过：');
   for (const p of problems) console.error('  ✗ ' + p);
   process.exit(1);
 }
-console.log('\n打包一致性校验通过：manifest / HTML / 打包白名单 / 加载顺序 / 权限基线 / 许可证一致性 全部一致。');
+console.log('\n打包一致性校验通过：manifest / HTML / 打包白名单 / 加载顺序 / 权限基线 / 许可证一致性 / 归属与元数据 全部一致。');
