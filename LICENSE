@@ -1,27 +1,3 @@
-DeepSeek 语音输入 (deepseek-voice-input)
-Copyright (c) 2027 Gideon Wang (gideonwj)
-https://github.com/gideonwj/deepseek-voice-input
-
-本项目采用「知识共享 署名-非商业性使用-相同方式共享 4.0 国际许可协议」
-（Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International，
-CC BY-NC-SA 4.0）授权。
-协议主页：https://creativecommons.org/licenses/by-nc-sa/4.0/
-
-要点（仅为便于理解的摘要，不构成法律条款，具体以协议原文为准）：
-1. 署名（BY）：复制、转载、引用或基于本项目创作时，须注明原作者
-   （Gideon Wang / gideonwj）并附原仓库链接，同时说明是否作过修改。
-2. 非商业性使用（NC）：不得将本项目或其衍生作品用于任何商业目的，
-   包括但不限于收费销售、付费软件或服务、含广告或付费墙的产品、企业内部商业运营。
-   如需商业使用，须事先取得作者书面授权。
-3. 相同方式共享（SA）：若修改、改编或基于本项目创作衍生作品，必须以
-   相同许可证（CC BY-NC-SA 4.0）发布，并公开完整源代码。
-4. 不得附加法律条款或技术措施，限制他人行使本许可证授予的权利。
-5. 本协议不按“现状”提供任何担保，作者不对使用后果承担责任。
-
-若「商业使用」「衍生作品」等含义需以法律文本为准，请阅读下方英文原文
-（Creative Commons 官方发布的完整法律文本，具有约束力）。
-
-=======================================================================
 Attribution-NonCommercial-ShareAlike 4.0 International
 
 =======================================================================
