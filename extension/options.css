@@ -72,3 +72,68 @@ body {
 .test-result.error { background: rgba(45, 22, 24, .9); color: #fca5a5; }
 .save-tip { margin-top: 10px; font-size: 12px; color: #86efac; }
 .save-tip[hidden] { display: none; }
+
+/* =====================================================================
+ * 响应式 / 触控适配（手机 / 平板 / 折叠屏 / 窄窗）
+ * 断点沿用 shared/layout.js：compact < 600 ≤ medium < 1024 ≤ expanded。
+ * 仅做布局与触控增强，不改动既有配色、字体与按钮视觉风格。
+ * ===================================================================== */
+
+/* 安全区：刘海 / 圆角 / Home 指示条（桌面 env() 回退为 0，桌面渲染不变） */
+.wrap {
+  padding-top: calc(32px + env(safe-area-inset-top, 0px));
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+}
+
+/* ---------- compact：手机 / 折叠屏折叠 / 桌面窄窗（< 600px） ---------- */
+@media (max-width: 599.98px) {
+  .wrap {
+    padding-top: 16px;
+    padding-right: 12px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    padding-left: 12px;
+  }
+  .panel { width: 100%; padding: 16px 14px; }
+  .mic-tip { min-width: 0; }
+  .mic-auth-head { flex-wrap: wrap; }
+  .note { overflow-wrap: break-word; }
+  .row { flex-wrap: wrap; }
+  .row .half { flex: 1 1 45%; min-width: 0; }
+}
+
+/* ---------- medium：平板 / 折叠屏展开（600–1023px）：卡片保持舒适宽度，不拉满 ---------- */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .panel { width: min(480px, 100%); }
+}
+
+/* ---------- 横屏矮屏（max-height: 480px）：收紧内边距与间距 ---------- */
+@media (max-height: 480px) {
+  .wrap { padding-top: 12px; padding-bottom: 12px; }
+  .panel { padding: 14px 16px; }
+  .field { margin-bottom: 8px; }
+  .mic-auth { margin-bottom: 10px; }
+  .panel-title { margin-bottom: 9px; }
+}
+
+/* ---------- 触控设备（pointer: coarse）：触控目标 ≥40px、字号 ≥16px 防 iOS 聚焦缩放 ---------- */
+@media (pointer: coarse) {
+  .input-wrap input,
+  .field select { height: 42px; font-size: 16px; }
+  .actions button,
+  .mic-actions button.mic-primary { height: 42px; min-height: 42px; }
+  .toggle {
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    transform: translateY(-50%);
+    min-width: 42px;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .check { min-height: 40px; padding: 4px 0; }
+  .check input { width: 18px; height: 18px; }
+}

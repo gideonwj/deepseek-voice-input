@@ -35,7 +35,7 @@
   "content_scripts": [
     {
       "matches": ["https://chat.deepseek.com/*"],
-      "js": ["shared/core.js", "shared/selectors.js", "content/content.js"],
+      "js": ["shared/core.js", "shared/selectors.js", "shared/layout.js", "content/content.js"],
       "run_at": "document_idle",
       "all_frames": false
     }

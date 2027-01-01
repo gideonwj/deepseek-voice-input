@@ -140,16 +140,19 @@ function walkDir(dir, relPrefix) {
 }
 if (fs.existsSync(extDir)) walkDir(extDir, '');
 
-// ---- 5. 选择器单一事实源的加载顺序 ----
+// ---- 5. 共享模块（单一事实源 / 适配层）的加载顺序 ----
 const cs0 = csList[0];
 const jsList = (cs0 && cs0.js) || [];
 const iCore = jsList.indexOf('shared/core.js');
 const iSel = jsList.indexOf('shared/selectors.js');
+const iLay = jsList.indexOf('shared/layout.js');
 const iContent = jsList.indexOf('content/content.js');
 if (iSel < 0) bad('content_scripts 里缺少 shared/selectors.js');
-else {
+if (iLay < 0) bad('content_scripts 里缺少 shared/layout.js');
+if (iSel >= 0 && iLay >= 0) {
   if (iCore < 0 || iCore > iSel) bad('加载顺序错误：shared/core.js 必须在 shared/selectors.js 之前');
-  if (iContent < 0 || iContent < iSel) bad('加载顺序错误：shared/selectors.js 必须在 content/content.js 之前');
+  if (iLay < iSel) bad('加载顺序错误：shared/layout.js 必须在 shared/selectors.js 之后');
+  if (iContent < 0 || iContent < iLay) bad('加载顺序错误：shared/layout.js 必须在 content/content.js 之前');
 }
 if (csList.length !== 1) bad('content_scripts 条目数变化，请复核注入范围');
 

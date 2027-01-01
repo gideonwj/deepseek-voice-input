@@ -141,6 +141,9 @@ await ok('协议常量：帧长 1280 字节、泵频 40ms、上限 55 秒', () =
 // 选择器单一事实源（extension/shared/selectors.js）纯判定与 DOM 路径
 const selectors = require(path.join(here, '..', 'extension', 'shared', 'selectors.js'));
 
+// 视口与设备形态适配（extension/shared/layout.js）纯函数
+const layout = require(path.join(here, '..', 'extension', 'shared', 'layout.js'));
+
 function fakeEl({ placeholder = '', bottom = 0, width = 800, height = 40 } = {}) {
   return {
     getAttribute: (name) => (name === 'placeholder' ? placeholder : null),
@@ -207,12 +210,18 @@ await ok('可见性判定：尺寸与样式边界', async () => {
   assert.equal(selectors.isVisibleShape({ width: NaN, height: 40 }), false, '宽 NaN 不可见');
 });
 
-await ok('输入框策略：placeholder 优先，其次最靠下', async () => {
+await ok('输入框策略：placeholder 优先，其次最靠下（含英文占位文案）', async () => {
   const preferred = fakeEl({ placeholder: '给 DeepSeek 发送消息', bottom: 100 });
   const other = fakeEl({ placeholder: '', bottom: 900 });
   const hit = selectors.chooseInput([other, preferred], []);
   assert.equal(hit.el, preferred, 'placeholder 命中应优先于位置');
   assert.equal(hit.strategy, 'textarea-placeholder');
+
+  // 新正则覆盖英文界面文案：Ask anything / Send a message
+  const en1 = selectors.chooseInput([fakeEl({ placeholder: 'Ask anything' })], []);
+  assert.equal(en1.strategy, 'textarea-placeholder');
+  const en2 = selectors.chooseInput([fakeEl({ placeholder: 'Send a message' })], []);
+  assert.equal(en2.strategy, 'textarea-placeholder');
 
   const bottom = selectors.chooseInput([fakeEl({ bottom: 100 }), fakeEl({ bottom: 900 })], []);
   assert.equal(bottom.strategy, 'textarea-bottom-most');
@@ -248,17 +257,18 @@ await ok('工具栏几何判定：只认输入框右下角的小按钮', async (
 });
 
 await ok('策略清单与实现一致（改动 TARGETS 必须同步实现）', async () => {
-  // 三数组长度与顺序与实现字面量钉死
-  assert.deepEqual(selectors.TARGETS.input, ['textarea-placeholder', 'textarea-bottom-most', 'contenteditable-bottom-most']);
+  // 四数组长度与顺序与实现字面量钉死
+  assert.deepEqual(selectors.TARGETS.input, ['textarea-placeholder', 'textarea-bottom-most', 'contenteditable-bottom-most', 'textbox-role-bottom-most']);
   assert.deepEqual(selectors.TARGETS.toolbar, ['geometric-near-input']);
   assert.deepEqual(selectors.TARGETS.send, ['ds-primary-button', 'aria-label-send']);
-  // chooseInput 三种返回依次对应 TARGETS.input 顺序
+  // chooseInput 前三种返回依次对应 TARGETS.input 顺序；第四策略由 findEditableDetailed 兜底产生
   const t0 = selectors.chooseInput([fakeEl({ placeholder: '发送消息' })], []);
   assert.equal(t0.strategy, selectors.TARGETS.input[0]);
   const t1 = selectors.chooseInput([fakeEl({ bottom: 100 }), fakeEl({ bottom: 900 })], []);
   assert.equal(t1.strategy, selectors.TARGETS.input[1]);
   const t2 = selectors.chooseInput([], [fakeEl({ bottom: 500 })]);
   assert.equal(t2.strategy, selectors.TARGETS.input[2]);
+  assert.equal(selectors.TARGETS.input[3], 'textbox-role-bottom-most');
 });
 
 await ok('发送按钮：primary 策略命中（className 字符串 / SVGAnimatedString baseVal）', () => {
@@ -327,31 +337,48 @@ await ok('发送按钮：邻近优先；无邻近候选取 DOM 最后一个；�
   assert.equal(r.strategy, null);
 });
 
-await ok('输入框 DOM 路径：placeholder 优先、最靠下、回落 editable、editable 不抢占', () => {
+await ok('输入框 DOM 路径：placeholder 优先、最靠下、回落 editable / textbox、editable 不抢占', () => {
+  const ED = selectors.EDITABLE_SELECTOR; // '[contenteditable="true"], [contenteditable="plaintext-only"]'
+  const TB = selectors.TEXTBOX_SELECTOR; // '[role="textbox"]'
   const wide = (bottom) => ({ left: 0, right: 800, top: 0, bottom, width: 800, height: 40 });
   const taPh = makeEl({ attrs: { placeholder: '给 DeepSeek 发送消息' }, rect: wide(100) });
-  let doc = makeDoc({ textarea: [taPh], '[contenteditable="true"]': [] });
+  let doc = makeDoc({ textarea: [taPh], [ED]: [], [TB]: [] });
   let r = selectors.findEditableDetailed(doc, fakeWin);
   assert.equal(r.strategy, selectors.TARGETS.input[0]);
   assert.equal(r.el, taPh);
 
   const ta1 = makeEl({ rect: wide(100) });
   const ta2 = makeEl({ rect: wide(900) });
-  doc = makeDoc({ textarea: [ta1, ta2], '[contenteditable="true"]': [] });
+  doc = makeDoc({ textarea: [ta1, ta2], [ED]: [], [TB]: [] });
   r = selectors.findEditableDetailed(doc, fakeWin);
   assert.equal(r.strategy, selectors.TARGETS.input[1]);
   assert.equal(r.el, ta2);
 
   const taHidden = makeEl({ style: { display: 'none' }, rect: wide(100) });
   const ed = makeEl({ rect: wide(500) });
-  doc = makeDoc({ textarea: [taHidden], '[contenteditable="true"]': [ed] });
+  doc = makeDoc({ textarea: [taHidden], [ED]: [ed], [TB]: [] });
   r = selectors.findEditableDetailed(doc, fakeWin);
   assert.equal(r.strategy, selectors.TARGETS.input[2]);
   assert.equal(r.el, ed);
 
-  // 有可见 textarea 时，contenteditable 即使存在也不采用
+  // contenteditable="plaintext-only" 同样按 contenteditable 命中
+  const edPlain = makeEl({ attrs: { 'contenteditable': 'plaintext-only' }, rect: wide(520) });
+  doc = makeDoc({ textarea: [], [ED]: [edPlain], [TB]: [] });
+  r = selectors.findEditableDetailed(doc, fakeWin);
+  assert.equal(r.strategy, selectors.TARGETS.input[2]);
+  assert.equal(r.el, edPlain);
+
+  // 无 textarea / contenteditable 可见时，兜底命中 role="textbox" 元素
+  const box = makeEl({ attrs: { role: 'textbox' }, rect: wide(600) });
+  doc = makeDoc({ textarea: [], [ED]: [], [TB]: [box] });
+  r = selectors.findEditableDetailed(doc, fakeWin);
+  assert.equal(r.strategy, selectors.TARGETS.input[3]);
+  assert.equal(r.el, box);
+
+  // 有可见 textarea 时，contenteditable / textbox 即使存在也不采用
   const ed2 = makeEl({ rect: wide(800) });
-  doc = makeDoc({ textarea: [ta1], '[contenteditable="true"]': [ed2] });
+  const box2 = makeEl({ attrs: { role: 'textbox' }, rect: wide(800) });
+  doc = makeDoc({ textarea: [ta1], [ED]: [ed2], [TB]: [box2] });
   r = selectors.findEditableDetailed(doc, fakeWin);
   assert.equal(r.strategy, selectors.TARGETS.input[1]);
   assert.equal(r.el, ta1);
@@ -448,6 +475,200 @@ await ok('降级保护：薄包装、isVisible 空参与 win 守卫不抛错', (
   const r2 = selectors.findSendButtonDetailed(doc, null, {});
   assert.equal(r2.el, null);
   assert.equal(r2.strategy, null);
+});
+
+/* ---------------------------------------------------------------------
+ * layout.js：设备形态分类 / 折叠跃迁 / 可视区解析 / 浮层锚点
+ * ------------------------------------------------------------------- */
+const mkLayout = (w, h) => ({ width: w, height: h });
+const mkView = (w, h, top = 0, left = 0) => ({ left, top, width: w, height: h, right: left + w, bottom: top + h });
+
+function expectClassify(m, exp, label) {
+  const r = layout.classifyFormFactor(m);
+  assert.equal(r.layout, exp.layout, label + ' layout: ' + JSON.stringify(r));
+  assert.equal(r.formFactor, exp.formFactor, label + ' formFactor: ' + JSON.stringify(r));
+  assert.equal(r.touch, exp.touch, label + ' touch: ' + JSON.stringify(r));
+  assert.equal(r.orientation, exp.orientation, label + ' orientation: ' + JSON.stringify(r));
+}
+
+await ok('layout.classifyFormFactor：手机 / 折叠屏 / 平板 / 桌面设备矩阵', () => {
+  // 手机竖屏
+  expectClassify({ width: 390, height: 844, coarse: true, maxTouchPoints: 5 },
+    { layout: 'compact', formFactor: 'phone', touch: true, orientation: 'portrait' }, '手机竖屏 390×844');
+  // 小屏手机
+  expectClassify({ width: 320, height: 568, coarse: true },
+    { layout: 'compact', formFactor: 'phone', touch: true, orientation: 'portrait' }, '小屏手机 320×568');
+  // 折叠屏折叠（未观测到跃迁）/ 已观测到跃迁
+  expectClassify({ width: 344, height: 882, coarse: true },
+    { layout: 'compact', formFactor: 'phone', touch: true, orientation: 'portrait' }, '折叠折叠态 344×882');
+  expectClassify({ width: 344, height: 882, coarse: true, foldableSeen: true },
+    { layout: 'compact', formFactor: 'foldable', touch: true, orientation: 'portrait' }, '折叠折叠态 foldableSeen');
+  // 折叠屏展开（未见过跃迁）/ 已见过跃迁
+  expectClassify({ width: 884, height: 1104, coarse: true },
+    { layout: 'medium', formFactor: 'tablet', touch: true, orientation: 'portrait' }, '折叠展开态 884×1104');
+  expectClassify({ width: 884, height: 1104, coarse: true, foldableSeen: true },
+    { layout: 'medium', formFactor: 'foldable', touch: true, orientation: 'portrait' }, '折叠展开态 foldableSeen');
+  // 半折 884×550：最短边 550 < 600 → phone；见过跃迁后 → foldable
+  expectClassify({ width: 884, height: 550, coarse: true },
+    { layout: 'medium', formFactor: 'phone', touch: true, orientation: 'landscape' }, '半折 884×550');
+  expectClassify({ width: 884, height: 550, coarse: true, foldableSeen: true },
+    { layout: 'medium', formFactor: 'foldable', touch: true, orientation: 'landscape' }, '半折 foldableSeen');
+  // 折叠屏展开桌面式
+  expectClassify({ width: 1100, height: 900, coarse: true },
+    { layout: 'expanded', formFactor: 'tablet', touch: true, orientation: 'landscape' }, '折叠桌面式 1100×900');
+  expectClassify({ width: 1100, height: 900, coarse: true, foldableSeen: true },
+    { layout: 'expanded', formFactor: 'foldable', touch: true, orientation: 'landscape' }, '折叠桌面式 foldableSeen');
+  // 双屏 segments=2
+  expectClassify({ width: 768, height: 1024, coarse: true, segments: 2 },
+    { layout: 'medium', formFactor: 'foldable', touch: true, orientation: 'portrait' }, '双屏 segments:2');
+  // 平板竖 / 横 / iPad Pro
+  expectClassify({ width: 768, height: 1024, coarse: true },
+    { layout: 'medium', formFactor: 'tablet', touch: true, orientation: 'portrait' }, '平板竖 768×1024');
+  expectClassify({ width: 1180, height: 820, coarse: true },
+    { layout: 'expanded', formFactor: 'tablet', touch: true, orientation: 'landscape' }, '平板横 1180×820');
+  expectClassify({ width: 1024, height: 1366, coarse: true },
+    { layout: 'expanded', formFactor: 'tablet', touch: true, orientation: 'portrait' }, 'iPad Pro 1024×1366');
+  // 桌面 / 桌面窄窗 / 触摸笔记本（有触点但存在精确指针，不按触摸排版）
+  expectClassify({ width: 1280, height: 900, coarse: false, maxTouchPoints: 0 },
+    { layout: 'expanded', formFactor: 'desktop', touch: false, orientation: 'landscape' }, '桌面 1280×900');
+  expectClassify({ width: 520, height: 800, coarse: false, maxTouchPoints: 0 },
+    { layout: 'compact', formFactor: 'desktop', touch: false, orientation: 'portrait' }, '桌面窄窗 520×800');
+  expectClassify({ width: 1366, height: 768, coarse: false, anyFine: true, maxTouchPoints: 10 },
+    { layout: 'expanded', formFactor: 'desktop', touch: false, orientation: 'landscape' }, '触摸笔记本 1366×768');
+
+  // 手机横屏 844×390：layout 按宽度落 medium；formFactor 与宽度断点解耦，按最短边 390 < 600 → phone
+  expectClassify({ width: 844, height: 390, coarse: true },
+    { layout: 'medium', formFactor: 'phone', touch: true, orientation: 'landscape' }, '手机横屏 844×390');
+});
+
+await ok('layout.classifyFormFactor：断点边界与异常入参不抛错', () => {
+  assert.equal(layout.classifyFormFactor({ width: 599, height: 800 }).layout, 'compact');
+  assert.equal(layout.classifyFormFactor({ width: 600, height: 800 }).layout, 'medium');
+  assert.equal(layout.classifyFormFactor({ width: 1023, height: 800 }).layout, 'medium');
+  assert.equal(layout.classifyFormFactor({ width: 1024, height: 800 }).layout, 'expanded');
+
+  assert.doesNotThrow(() => layout.classifyFormFactor(undefined));
+  assert.doesNotThrow(() => layout.classifyFormFactor({}));
+  const d1 = layout.classifyFormFactor(undefined);
+  const d2 = layout.classifyFormFactor({});
+  assert.equal(d1.layout, 'compact');
+  assert.equal(d2.layout, 'compact');
+  assert.equal(d1.touch, false);
+  assert.equal(d2.touch, false);
+});
+
+await ok('layout.isFoldTransition：折叠/展开跃迁判定（旋转、键盘、小拖拽不算；同方向宽跳即 true）', () => {
+  const t = (pw, ph, nw, nh) => layout.isFoldTransition({ width: pw, height: ph }, { width: nw, height: nh });
+  // 真实折叠/展开宽高同时变化：两方向均 true（几何判定不限制高度差）
+  assert.equal(t(344, 882, 884, 1104), true, '折叠 → 展开');
+  assert.equal(t(884, 1104, 344, 882), true, '展开 → 折叠');
+  // 1280×900 → 1000×900：同 landscape、宽度变化 280 → true；→ 1000×700 仍同 landscape、宽变 280 → true。
+  // 注：非触摸设备即使触发本跃迁，classify 仍要求 touch 才会判 foldable，不会误记形态。
+  assert.equal(t(1280, 900, 1000, 900), true, '宽幅窗口同方向宽度跃迁');
+  assert.equal(t(1280, 900, 1000, 700), true, '同方向宽度跃迁且高度同步变化');
+  assert.equal(t(390, 844, 844, 390), false, '横竖屏旋转');
+  assert.equal(t(344, 882, 884, 550), false, 'portrait → landscape 翻转');
+  assert.equal(t(390, 844, 390, 420), false, '软键盘弹出（宽度不变）');
+  assert.equal(t(1280, 900, 1300, 900), false, '宽度变化 < 120');
+  assert.equal(layout.isFoldTransition(null, { width: 100, height: 100 }), false);
+  assert.equal(layout.isFoldTransition({ width: 0, height: 100 }, { width: 100, height: 100 }), false);
+  assert.equal(layout.isFoldTransition({ width: 100, height: 100 }, { width: -1, height: 100 }), false);
+});
+
+await ok('layout.resolveMetrics：无 visualViewport 时 view 等于 layout，有 vv 时取其偏移与尺寸', () => {
+  const m1 = layout.resolveMetrics({ docWidth: 390, docHeight: 844 });
+  assert.deepEqual(m1.layout, mkLayout(390, 844));
+  assert.deepEqual(m1.view, mkView(390, 844));
+
+  const m2 = layout.resolveMetrics({ docWidth: 390, docHeight: 844, visualViewport: { offsetLeft: 0, offsetTop: 0, width: 390, height: 420 } });
+  assert.equal(m2.view.height, 420);
+  assert.equal(m2.view.bottom, 420);
+
+  const m3 = layout.resolveMetrics({ docWidth: 390, docHeight: 844, visualViewport: { offsetLeft: 0, offsetTop: 40, width: 390, height: 400 } });
+  assert.equal(m3.view.top, 40);
+  assert.equal(m3.view.bottom, 440);
+});
+
+await ok('layout.computeStackAnchor：桌面 / 手机基线锚点与 v1.1.0 原公式逐值一致', () => {
+  const a = layout.computeStackAnchor({
+    layout: mkLayout(1280, 900), view: mkView(1280, 900),
+    inputRect: { left: 40, top: 776, width: 660, height: 84, right: 700, bottom: 860 }, stackWidth: 300,
+  });
+  assert.equal(a.mode, 'input');
+  assert.equal(a.bottom, 136);
+  assert.equal(a.left, 370);
+
+  const b = layout.computeStackAnchor({
+    layout: mkLayout(390, 844), view: mkView(390, 844),
+    inputRect: { left: 12, top: 720, width: 366, height: 76, right: 378, bottom: 796 }, stackWidth: 330,
+  });
+  assert.equal(b.mode, 'input');
+  assert.equal(b.bottom, 136);
+  assert.equal(b.left, 195); // 输入框水平中心 195，落在夹取区间 [173, 217] 内
+});
+
+await ok('layout.computeStackAnchor：软键盘 / 矮可视区 / 贴边输入框的锚定与夹取', () => {
+  // 键盘弹出：可视区高 420，输入框被顶到 top 340
+  const c = layout.computeStackAnchor({
+    layout: mkLayout(390, 844), view: mkView(390, 420),
+    inputRect: { left: 12, top: 340, width: 366, height: 64, right: 378, bottom: 404 }, stackWidth: 330,
+  });
+  assert.equal(c.mode, 'input');
+  assert.equal(c.bottom, 516);
+  assert.ok(844 - c.bottom < 420, '浮层下沿位于可视区 420 之内');
+
+  // 可视区上沿下移（view.top=40）：rawBottom 不低于 view.top+margin=48，bottom 相应上抬
+  const vpTop = mkView(390, 400, 40);
+  const up = layout.computeStackAnchor({
+    layout: mkLayout(390, 844), view: vpTop,
+    inputRect: { left: 12, top: 60, width: 366, height: 60, right: 378, bottom: 120 }, stackWidth: 330,
+  });
+  assert.equal(up.mode, 'input');
+  assert.equal(up.bottom, 796); // 844 - (40 + 8)
+  const up2 = layout.computeStackAnchor({
+    layout: mkLayout(390, 844), view: vpTop,
+    inputRect: { left: 12, top: 100, width: 366, height: 60, right: 378, bottom: 160 }, stackWidth: 330,
+  });
+  assert.equal(up2.bottom, 756); // 844 - (100 - 12)
+
+  // 横屏手机 + 键盘，可视区矮 210
+  const d = layout.computeStackAnchor({
+    layout: mkLayout(844, 390), view: mkView(844, 210),
+    inputRect: { left: 20, top: 150, width: 600, height: 48, right: 620, bottom: 198 }, stackWidth: 330,
+  });
+  assert.equal(d.mode, 'input');
+  assert.equal(d.bottom, 252);
+  const halfD = 165;
+  assert.ok(d.left - halfD >= 8 && d.left + halfD <= 844 - 8, 'left 不越出可视区左右边界');
+
+  // 输入框贴左边：center=100，半宽 165 → left 被夹到 173
+  const e = layout.computeStackAnchor({
+    layout: mkLayout(390, 844), view: mkView(390, 844),
+    inputRect: { left: 0, top: 300, width: 200, height: 60, right: 200, bottom: 360 }, stackWidth: 330,
+  });
+  assert.equal(e.mode, 'input');
+  assert.equal(e.left, 173);
+});
+
+await ok('layout.computeStackAnchor：宽度边界 / 缺失 / 太小 / 越界 / 可视区过窄时降级或退中心', () => {
+  const layout900 = mkLayout(1280, 900);
+  const view900 = mkView(1280, 900);
+  // 宽度 ≥100 边界：100 可用，99 不可用（与 selectors.js MIN_INPUT_WIDTH 同口径）
+  const w100 = layout.computeStackAnchor({ layout: layout900, view: view900, inputRect: { left: 40, top: 776, width: 100, height: 84, bottom: 860 } });
+  assert.equal(w100.mode, 'input');
+  assert.equal(layout.computeStackAnchor({ layout: layout900, view: view900, inputRect: { left: 40, top: 776, width: 99, height: 84, bottom: 860 } }).mode, 'css');
+  assert.equal(layout.computeStackAnchor({ layout: layout900, view: view900, inputRect: null }).mode, 'css');
+  assert.equal(layout.computeStackAnchor({ layout: layout900, view: view900, inputRect: { left: 40, top: 776, width: 60, height: 84, bottom: 860 } }).mode, 'css');
+  assert.equal(layout.computeStackAnchor({ layout: layout900, view: view900, inputRect: { left: 40, top: 895, width: 660, height: 40, bottom: 935 } }).mode, 'css');
+  assert.equal(layout.computeStackAnchor(null).mode, 'css');
+
+  // 可视区宽 120，浮层宽 330 放不下 → 不抛错，left 退到可视区中心
+  const g = layout.computeStackAnchor({
+    layout: mkLayout(120, 844), view: mkView(120, 844),
+    inputRect: { left: 0, top: 300, width: 120, height: 60, right: 120, bottom: 360 }, stackWidth: 330,
+  });
+  assert.equal(g.mode, 'input');
+  assert.equal(g.left, 60);
 });
 
 console.log(`\n全部通过：${pass} 项`);

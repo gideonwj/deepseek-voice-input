@@ -8,6 +8,7 @@
 
 const DSV = self.DSV;
 const SEL = self.DSV_SELECTORS || null; // 选择器单一事实源：extension/shared/selectors.js（缺失时可降级，不抛错）
+const LAY = self.DSV_LAYOUT || null; // 视口/形态适配纯函数：extension/shared/layout.js（缺失时可降级，不抛错）
 const LOG = '[DeepSeek语音]';
 
 /* =====================================================================
@@ -182,6 +183,43 @@ const CSS = `
   .gear { width: 28px; height: 28px; border-radius: 50%; background: #2a2c2f; color: #9ca3af; border: 1px solid #3d4045; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
   .gear:hover { color: #fff; }
   .gear svg { width: 16px; height: 16px; fill: currentColor; pointer-events: none; }
+
+  /* ---------- 移动端 / 平板 / 折叠屏 / 桌面 响应式适配 ---------- */
+  .btn, .cap-btn, .cap-gear, .perm-btn, .actions button, .gear, .check { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+  @media (max-width: 599px) {
+    .stack { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 12px); }
+    .panel { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: 70vh; max-height: 70dvh; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+    .toast { width: calc(100vw - 24px); max-width: calc(100vw - 24px); }
+    .capsule { max-width: calc(100vw - 12px); gap: 8px; padding: 0 8px 0 12px; height: 48px; }
+    .cap-info { min-width: 82px; }
+    .cap-status { font-size: 13px; }
+  }
+
+  @media (max-height: 480px) {
+    .panel { max-height: 86vh; max-height: 86dvh; }
+  }
+
+  @media (pointer: coarse) {
+    .cap-btn { height: 40px; border-radius: 20px; font-size: 14px; }
+    .cap-cancel { width: 40px; }
+    .cap-done { padding: 0 15px 0 12px; }
+    .cap-gear { width: 36px; height: 36px; }
+    .cap-gear svg { width: 17px; height: 17px; }
+    .cap-btn svg { width: 18px; height: 18px; }
+    .capsule { height: 56px; }
+    .perm-btn { height: 32px; border-radius: 16px; padding: 0 14px; font-size: 13px; }
+    .field input, .field select { height: 42px; font-size: 16px; }
+    .field > span { font-size: 13px; }
+    .check { font-size: 14px; }
+    .check input { width: 18px; height: 18px; }
+    .actions button { height: 42px; padding: 0 18px; font-size: 14px; }
+    .note { font-size: 13px; }
+    .gear { width: 36px; height: 36px; }
+    .gear svg { width: 18px; height: 18px; }
+    .mic { width: 54px; height: 54px; }
+    .mic svg { width: 26px; height: 26px; }
+  }
 `;
 
 const MIC_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>';
@@ -210,8 +248,8 @@ function saveConfig(partial) {
 }
 
 async function init() {
-  if (!SEL) {
-    console.error(LOG, '选择器模块未加载（shared/selectors.js），已停止初始化');
+  if (!SEL || !LAY) {
+    console.error(LOG, '共享模块未加载（shared/selectors.js / shared/layout.js），已停止初始化');
     return;
   }
   await loadConfig();
@@ -318,14 +356,20 @@ async function init() {
   const inlineStyle = document.createElement('style');
   inlineStyle.id = 'dsv-inline-style';
   inlineStyle.textContent = `
-    #${INLINE_ID} { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: pointer; color: #9ca3af; background: transparent; transition: background .15s, color .15s, box-shadow .2s; user-select: none; -webkit-user-select: none; outline: none; }
+    #${INLINE_ID} { position: relative; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: pointer; color: #9ca3af; background: transparent; transition: background .15s, color .15s, box-shadow .2s; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
     #${INLINE_ID}:hover { background: rgba(128, 128, 128, .18); color: #e5e7eb; }
+    #${INLINE_ID}::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
     #${INLINE_ID} svg { width: 20px; height: 20px; fill: currentColor; pointer-events: none; display: block; }
     #${INLINE_ID}.dsv-connecting { color: #f59e0b; animation: dsv-inline-amber 1.1s infinite; }
     #${INLINE_ID}.dsv-recording { color: #fff; background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); animation: dsv-inline-red 1.2s infinite; }
     #${INLINE_ID}.dsv-recording:hover { background: #f05252; color: #fff; }
     @keyframes dsv-inline-red { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); } 70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
     @keyframes dsv-inline-amber { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+    @media (pointer: coarse) {
+      #${INLINE_ID} { width: 40px; height: 40px; }
+      #${INLINE_ID}::after { inset: -3px; }
+      #${INLINE_ID} svg { width: 22px; height: 22px; }
+    }
   `;
   (document.head || document.documentElement).appendChild(inlineStyle);
 
@@ -338,6 +382,7 @@ async function init() {
   inlineBtn.innerHTML = MIC_SVG;
 
   let micPlacement = 'none';
+  let forceRemount = false; // 视口/形态变化时强制重挂内嵌按钮（由 onViewportChange 置位，ensureMicMounted 消费）
 
   function findInlineContainer() {
     return SEL ? SEL.findInlineContainerDetailed(document, window, { excludeEl: inlineBtn }).el : null;
@@ -346,7 +391,8 @@ async function init() {
   function ensureMicMounted() {
     if (!document.documentElement.contains(host)) document.documentElement.appendChild(host);
     if (!document.head.contains(inlineStyle)) (document.head || document.documentElement).appendChild(inlineStyle);
-    if (micPlacement === 'inline' && inlineBtn.isConnected && inlineBtn.parentElement && inlineBtn.parentElement.id !== 'dsv-root') return;
+    if (!forceRemount && micPlacement === 'inline' && inlineBtn.isConnected && inlineBtn.parentElement && inlineBtn.parentElement.id !== 'dsv-root') return;
+    forceRemount = false;
     const container = findInlineContainer();
     if (container) {
       if (inlineBtn.parentElement !== container || container.firstElementChild !== inlineBtn) {
@@ -360,16 +406,79 @@ async function init() {
     }
   }
 
+  /* ---------- 视口 / 设备形态状态（手机 / 平板 / 折叠屏 / 桌面） ---------- */
+  function mmMatches(query) {
+    try { return !!(window.matchMedia && window.matchMedia(query).matches); }
+    catch (e) { return false; } // 旧浏览器不支持某条媒体查询时按 false 处理
+  }
+
+  const viewState = {
+    width: 0,
+    height: 0,
+    layout: 'expanded',
+    formFactor: 'desktop',
+    touch: false,
+    orientation: 'landscape',
+    foldableSeen: false,
+  };
+
+  function refreshLayoutState() {
+    const prev = { width: viewState.width, height: viewState.height };
+    const width = document.documentElement.clientWidth || window.innerWidth || 1;
+    const height = document.documentElement.clientHeight || window.innerHeight || 1;
+    const coarse = mmMatches('(pointer: coarse)');
+    const anyFine = mmMatches('(any-pointer: fine)');
+    const segments = (mmMatches('(horizontal-viewport-segments: 2)') || mmMatches('(vertical-viewport-segments: 2)')) ? 2 : 1;
+    if (prev.width > 0 && LAY.isFoldTransition(prev, { width, height })) viewState.foldableSeen = true;
+    const res = LAY.classifyFormFactor({
+      width,
+      height,
+      coarse,
+      anyFine,
+      maxTouchPoints: navigator.maxTouchPoints || 0,
+      segments,
+      foldableSeen: viewState.foldableSeen,
+    });
+    viewState.width = width;
+    viewState.height = height;
+    viewState.layout = res.layout;
+    viewState.formFactor = res.formFactor;
+    viewState.touch = res.touch;
+    viewState.orientation = res.orientation;
+    try {
+      host.dataset.form = res.formFactor;
+      host.dataset.layout = res.layout;
+      host.dataset.touch = res.touch ? '1' : '0';
+    } catch (e) { /* ignore */ }
+  }
+
+  function currentMetrics() {
+    return LAY.resolveMetrics({
+      visualViewport: window.visualViewport || null,
+      docWidth: document.documentElement.clientWidth || window.innerWidth || 1,
+      docHeight: document.documentElement.clientHeight || window.innerHeight || 1,
+    });
+  }
+
   function updateAnchor() {
+    refreshLayoutState();
     const ta = findEditable();
     const r = ta ? ta.getBoundingClientRect() : null;
-    if (r && r.width > 100 && r.top < window.innerHeight - 8 && r.bottom > 60) {
-      const cx = Math.min(Math.max(r.left + r.width / 2, 190), Math.max(190, window.innerWidth - 190));
-      stackEl.style.left = cx + 'px';
-      stackEl.style.bottom = Math.max(8, window.innerHeight - r.top + 12) + 'px';
+    const m = currentMetrics();
+    const stackW = stackEl.getBoundingClientRect().width || 300;
+    const pos = LAY.computeStackAnchor({
+      inputRect: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } : null,
+      layout: m.layout,
+      view: m.view,
+      stackWidth: stackW,
+    });
+    if (pos.mode === 'input') {
+      stackEl.style.left = Math.round(pos.left) + 'px';
+      stackEl.style.bottom = Math.round(pos.bottom) + 'px';
     } else {
-      stackEl.style.left = '50%';
-      stackEl.style.bottom = '180px';
+      // 输入框不可用/未定位：清空内联锚点，交回 CSS 默认定位（断点 / safe-area 接管）
+      stackEl.style.left = '';
+      stackEl.style.bottom = '';
     }
   }
 
@@ -884,7 +993,35 @@ async function init() {
   }
 
   /* ---------- 事件绑定 ---------- */
+  let suppressClickUntil = 0;
+
+  // 长按（触屏 / 触控笔）打开或收起设置；长按后短暂抑制合成 click，避免误触发麦克风
+  function bindLongPress(el, fn) {
+    let lpTimer = 0;
+    let startX = 0;
+    let startY = 0;
+    const clear = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; } };
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      startX = e.clientX;
+      startY = e.clientY;
+      clear();
+      lpTimer = setTimeout(() => {
+        lpTimer = 0;
+        suppressClickUntil = Date.now() + 700;
+        try { fn(); } catch (err) { /* ignore */ }
+      }, 550);
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) clear();
+    });
+    el.addEventListener('pointerup', clear);
+    el.addEventListener('pointercancel', clear);
+    el.addEventListener('pointerleave', clear);
+  }
+
   inlineBtn.addEventListener('click', (e) => {
+    if (Date.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
     e.preventDefault();
     e.stopPropagation();
     onMicClick();
@@ -892,14 +1029,21 @@ async function init() {
   inlineBtn.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (panel.hidden) openSettings(true); else closeSettings();
+    if (panel.hidden) openSettings(!viewState.touch); else closeSettings();
   });
   inlineBtn.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onMicClick(); }
   });
-  micBtn.addEventListener('click', (e) => { e.preventDefault(); onMicClick(); });
-  micBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); if (panel.hidden) openSettings(true); else closeSettings(); });
-  gearBtn.addEventListener('click', (e) => { e.stopPropagation(); if (panel.hidden) openSettings(true); else closeSettings(); });
+  micBtn.addEventListener('click', (e) => {
+    if (Date.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
+    e.preventDefault();
+    onMicClick();
+  });
+  micBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); if (panel.hidden) openSettings(!viewState.touch); else closeSettings(); });
+  gearBtn.addEventListener('click', (e) => { e.stopPropagation(); if (panel.hidden) openSettings(!viewState.touch); else closeSettings(); });
+
+  bindLongPress(inlineBtn, () => { if (panel.hidden) openSettings(false); else closeSettings(); });
+  bindLongPress(micBtn, () => { if (panel.hidden) openSettings(false); else closeSettings(); });
 
   capCancel.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -914,7 +1058,7 @@ async function init() {
   });
   capGear.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (panel.hidden) openSettings(true); else closeSettings();
+    if (panel.hidden) openSettings(!viewState.touch); else closeSettings();
   });
   // 面板权限行的「去授权 / 设置页」：打开扩展设置页（可见页才能弹麦克风授权提示）
   btnAuth.addEventListener('click', (e) => {
@@ -991,7 +1135,36 @@ async function init() {
     }
   }, true);
 
-  window.addEventListener('resize', updateAnchor);
+  /* ---------- 视口变化 / 横竖屏 / 软键盘 / 折叠屏重排 ---------- */
+  let viewportRaf = 0;
+  function onViewportChange() {
+    if (viewportRaf) return;
+    const run = () => {
+      viewportRaf = 0;
+      const prevKey = viewState.layout + '|' + viewState.formFactor;
+      const prevWidth = viewState.width;
+      refreshLayoutState();
+      const nextKey = viewState.layout + '|' + viewState.formFactor;
+      if (nextKey !== prevKey || Math.abs(viewState.width - prevWidth) >= 48) forceRemount = true;
+      ensureMicMounted();
+      updateAnchor();
+    };
+    if (typeof requestAnimationFrame === 'function') viewportRaf = requestAnimationFrame(run);
+    else { viewportRaf = 1; setTimeout(run, 16); }
+  }
+
+  window.addEventListener('resize', onViewportChange);
+  window.addEventListener('orientationchange', onViewportChange);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', onViewportChange, { passive: true });
+    window.visualViewport.addEventListener('scroll', onViewportChange, { passive: true });
+  }
+  try {
+    if (typeof ResizeObserver !== 'undefined') {
+      const vpObserver = new ResizeObserver(onViewportChange);
+      vpObserver.observe(document.documentElement);
+    }
+  } catch (e) { /* ignore */ }
 
   // 页面被卸载/刷新/进入后台缓存（pagehide）时：若还在录音则立刻取消会话，释放麦克风与讯飞连接
   window.addEventListener('pagehide', () => {
@@ -1021,6 +1194,7 @@ async function init() {
   });
 
   /* ---------- 挂载 & 防止被路由重渲染移除 ---------- */
+  refreshLayoutState();
   document.documentElement.appendChild(host);
   ensureMicMounted();
   updateAnchor();
@@ -1084,6 +1258,23 @@ async function init() {
         selectionEnd: inp && typeof inp.selectionEnd === 'number' ? inp.selectionEnd : -1,
         phase: ui.phase,
         sessionActive: ui.sessionActive,
+        layout: viewState.layout,
+        formFactor: viewState.formFactor,
+        touch: viewState.touch,
+        orientation: viewState.orientation,
+        foldableSeen: viewState.foldableSeen,
+        stackLeft: stackEl.style.left || '',
+        stackBottom: stackEl.style.bottom || '',
+        viewport: (() => {
+          const v = currentMetrics().view;
+          return { left: v.left, top: v.top, width: v.width, height: v.height };
+        })(),
+        inlineMicRect: (() => {
+          try {
+            const q = inlineBtn.getBoundingClientRect();
+            return { left: q.left, top: q.top, right: q.right, bottom: q.bottom, width: q.width, height: q.height };
+          } catch (e) { return null; }
+        })(),
         at: Date.now(),
       };
     };

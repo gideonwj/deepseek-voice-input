@@ -156,9 +156,20 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const httpPort = server.address().port;
 console.log('mock 服务已启动：http://127.0.0.1:' + httpPort);
 
-const edgePath = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe']
-  .find((p) => fs.existsSync(p));
-if (!edgePath) { console.error('找不到 msedge.exe'); process.exit(2); }
+function findBrowserPath() {
+  if (process.env.DSV_BROWSER && fs.existsSync(process.env.DSV_BROWSER)) return process.env.DSV_BROWSER;
+  if (process.platform === 'win32') {
+    return ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe']
+      .find((p) => fs.existsSync(p)) || null;
+  }
+  for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable']) {
+    const probe = spawnSync('which', [name], { stdio: ['ignore', 'pipe', 'ignore'] });
+    if (probe.status === 0) return probe.stdout.toString().trim();
+  }
+  return null;
+}
+const edgePath = findBrowserPath();
+if (!edgePath) { console.error('找不到可用浏览器（可设置环境变量 DSV_BROWSER 指定浏览器可执行文件）'); process.exit(2); }
 
 async function freePort() {
   return new Promise((resolve) => {

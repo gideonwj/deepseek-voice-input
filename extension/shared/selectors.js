@@ -25,13 +25,20 @@
 
   /** 目标 → 策略顺序（探针 T-S0-2 按此顺序判定，并回报命中的策略名） */
   const TARGETS = {
-    input: ['textarea-placeholder', 'textarea-bottom-most', 'contenteditable-bottom-most'],
+    input: ['textarea-placeholder', 'textarea-bottom-most', 'contenteditable-bottom-most', 'textbox-role-bottom-most'],
     toolbar: ['geometric-near-input'],
     send: ['ds-primary-button', 'aria-label-send'],
   };
 
-  /** 输入框 placeholder 识别特征（DeepSeek 网页版） */
-  const INPUT_PLACEHOLDER_RE = /DeepSeek|发送消息/i;
+  /** 输入框 placeholder 识别特征（DeepSeek 网页版：桌面端中文/英文、移动端 PWA 文案均覆盖） */
+  const INPUT_PLACEHOLDER_RE = /DeepSeek|发送消息|ask anything|send a message/i;
+
+  /**
+   * 输入框候选选择器（移动端 / 平板 / 折叠屏的 WebView 与 PWA 可能使用
+   * contenteditable="plaintext-only" 或 role="textbox" 的普通元素，桌面端仅 textarea）。
+   */
+  const EDITABLE_SELECTOR = '[contenteditable="true"], [contenteditable="plaintext-only"]';
+  const TEXTBOX_SELECTOR = '[role="textbox"]';
 
   /**
    * 发送按钮 aria-label / title 的整词白名单。
@@ -173,8 +180,15 @@
     const areas = Array.from(d.querySelectorAll('textarea')).filter((el) => isVisible(el, w));
     const editables = areas.length
       ? []
-      : Array.from(d.querySelectorAll('[contenteditable="true"]')).filter((el) => isVisible(el, w));
-    return chooseInput(areas, editables);
+      : Array.from(d.querySelectorAll(EDITABLE_SELECTOR)).filter((el) => isVisible(el, w));
+    const picked = chooseInput(areas, editables);
+    if (picked.el) return picked;
+    // 兜底：移动端 WebView / PWA 常见的 role="textbox" 普通元素（非 textarea、非 contenteditable）
+    if (!areas.length) {
+      const boxes = Array.from(d.querySelectorAll(TEXTBOX_SELECTOR)).filter((el) => isVisible(el, w));
+      if (boxes.length) return { el: bottomMost(boxes), strategy: 'textbox-role-bottom-most' };
+    }
+    return { el: null, strategy: null };
   }
 
   /**
@@ -277,6 +291,8 @@
     TARGETS,
     INPUT_PLACEHOLDER_RE,
     SEND_LABEL_RE,
+    EDITABLE_SELECTOR,
+    TEXTBOX_SELECTOR,
     isVisible,
     isVisibleShape,
     bottomMost,
