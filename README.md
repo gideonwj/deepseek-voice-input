@@ -143,7 +143,7 @@ DeepSeek语音输入/
 ├── 使用说明-油猴版.md                  # 油猴版详细说明
 ├── README.md                           # 本文件
 ├── PRIVACY.md                          # 隐私政策（中英双语）
-└── LICENSE                             # MIT License
+└── LICENSE                             # CC BY-NC-SA 4.0（禁止商用 · 衍生须同协议开源）
 ```
 
 ## 开发与测试
@@ -196,13 +196,19 @@ node ext-screenshot.mjs
 
 ## License
 
-[MIT License](LICENSE) ｜ Copyright (c) 2027 3227960837
+本项目采用 **[CC BY-NC-SA 4.0（知识共享 署名-非商业性使用-相同方式共享 4.0 国际）](LICENSE)** 许可协议。
+
+- **署名（BY）**：转载、引用或基于本项目创作时，请注明作者 **Gideon Wang（gideonwj）** 并附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)，同时说明是否作过修改。
+- **非商业性使用（NC）**：禁止将本项目或其衍生作品用于任何商业用途；如需商用，请先取得作者书面授权。
+- **相同方式共享（SA）**：若修改或改编本项目，衍生作品必须以相同许可证（CC BY-NC-SA 4.0）发布，并公开完整源代码。
+
+Copyright (c) 2027 Gideon Wang (gideonwj) ｜ 完整法律文本见 [LICENSE](LICENSE) ｜ 协议主页：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
 
 ## 参考文件
 
 - [讯飞开放平台 · 语音听写（流式版）服务控制台](https://console.xfyun.cn/services/iat)（校验可访问：2027-01-01 HTTP 200）
 - [讯飞语音听写（流式版）WebAPI 文档](https://www.xfyun.cn/doc/asr/voicedictation/API.html)（校验可访问：2027-01-01 HTTP 200）
 - [Microsoft Learn · Publish a Microsoft Edge extension](https://learn.microsoft.com/en-us/Microsoft-edge/extensions/publish/publish-extension)（校验可访问：2027-01-01）
-- 仓库地址：<https://github.com/3227960837/deepseek-voice-input>（问题反馈：<https://github.com/3227960837/deepseek-voice-input/issues>；隐私政策：<https://github.com/3227960837/deepseek-voice-input/blob/main/PRIVACY.md>）
+- 仓库地址：<https://github.com/gideonwj/deepseek-voice-input>（问题反馈：<https://github.com/gideonwj/deepseek-voice-input/issues>；隐私政策：<https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md>）
 
 PS：我愛张芸菲 ❤️
