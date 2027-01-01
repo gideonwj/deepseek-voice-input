@@ -3,9 +3,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
+import { findBrowserPath, killBrowser, extraBrowserArgs, spawnOpts } from './browser-utils.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -44,10 +45,11 @@ wss.on('connection', (ws) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const httpPort = server.address().port;
 
-const edgePath = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find((p) => fs.existsSync(p));
+const edgePath = findBrowserPath();
+if (!edgePath) { console.error('找不到可用浏览器（可设置环境变量 DSV_BROWSER 指定浏览器可执行文件）'); process.exit(2); }
 const dbgPort = await new Promise((resolve) => { const s = http.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const profileDir = path.join(os.tmpdir(), 'dsv-shot-' + Date.now());
-const edge = spawn(edgePath, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', '--window-size=1280,860', '--force-device-scale-factor=1', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${profileDir}`, `http://127.0.0.1:${httpPort}/preview.html`], { stdio: 'ignore' });
+const edge = spawn(edgePath, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', '--window-size=1280,860', '--force-device-scale-factor=1', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${profileDir}`, ...extraBrowserArgs(), `http://127.0.0.1:${httpPort}/preview.html`], spawnOpts());
 
 let cdp;
 try {
@@ -105,7 +107,7 @@ try {
   await shot('3-设置面板.png');
 } finally {
   try { if (cdp) cdp.close(); } catch (e) { /* ignore */ }
-  try { spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }); } catch (e) { /* ignore */ }
+  killBrowser(edge);
   await sleep(300);
   try { fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { /* ignore */ }
   try { wss.close(); } catch (e) { /* ignore */ }

@@ -30,7 +30,7 @@
 
 ---
 
-在 [DeepSeek 网页版](https://chat.deepseek.com/) 的输入框里内嵌一个麦克风按钮，调用科大讯飞「语音听写（流式版）」把你说的话 **实时转成文字并流入输入框**，说完可以改完再发送；支持完成 / 取消 / 快捷键 / 静音自动结束，密钥只保存在本机浏览器。
+在 [DeepSeek 网页版](https://chat.deepseek.com/) 的输入框里内嵌一个麦克风按钮，调用科大讯飞「语音听写（流式版）」把你说的话 **实时转成文字并流入输入框**，说完可以改完再发送；支持完成 / 取消 / 快捷键 / 静音自动结束。密钥仅保存在本机浏览器本地存储（明文 JSON、未加密，风险与建议见 [PRIVACY.md](PRIVACY.md)）。
 
 - **浏览器扩展（Manifest V3，推荐）**：支持 Microsoft Edge 与 Google Chrome；带「第一步：授权麦克风」设置页卡片、页面预热提速、关页自动释放麦克风、右键面板权限状态行等能力。
 - **Tampermonkey 油猴脚本（备选）**：v2.1.0，无需加载解压扩展，导入脚本即可使用。
@@ -64,6 +64,7 @@
 
 - **内嵌麦克风按钮**：麦克风图标直接出现在 DeepSeek 输入框工具栏内，和页面深色主题风格一致，不是悬浮球。
 - **边听边上字**：讯飞每返回一段识别结果，文字就实时写回输入框，接着光标位置排版，原有文字保留。
+- **动态修正最终文本**：中文（zh_cn）听写首帧按官方协议携带 `dwa:"wpgs"`，按返回的 `pgs`（apd/rpl）与 `rg` 闭区间做替换 / 回填，最终文本以服务端动态修正为准；英文（en_us）不携带该参数。
 - **暗色声波胶囊**：录音时输入框上方悬浮声波胶囊，显示「正在听…」、计时、声波动画，以及完成 / 取消 / 设置按钮。
 - **多种结束方式**：点「✓ 完成」、再点一次麦克风、按 `Alt+M`，或静音后自动结束；识别定稿留在输入框，**不会自动发送**。
 - **可取消还原**：说话途中点「✕」或按 `Esc`，输入框内容原样还原，不留半句话。
@@ -118,7 +119,7 @@ Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
 
 **计费与额度（以讯飞控制台实时公示为准）：** 新开通用户每天有 500 次免费调用额度；单次听写上限 60 秒，本扩展在 55 秒自动收尾。具体剩余次数、并发限制与收费标准以讯飞控制台为准。
 
-**密钥存储：** 三项密钥只保存在本机浏览器的 `chrome.storage.local`（油猴版保存在 Tampermonkey 本地存储），不上传到本扩展开发者的任何服务器，也不会写入仓库文件。
+**密钥存储（请注意明文风险）：** 三项密钥仅保存在本机浏览器本地存储——扩展版写入 `chrome.storage.local`，油猴脚本版优先写入 `GM_setValue`（脚本管理器未提供该接口时退回页面源 `localStorage`）；**以明文 JSON 存储，未加密、未接入系统钥匙串，也未做混淆**。同一操作系统账户下运行的其他程序、浏览器扩展、脚本，或能访问该用户浏览器配置目录 / 页面同源存储的人均可读取落盘内容；密钥不会上传到本扩展开发者的任何服务器，也不会写入仓库文件。请仅在个人专用设备上保存密钥，离席锁屏，定期在讯飞控制台轮换 APIKey / APISecret，勿在公共 / 共享电脑上填写保存。扩展版与油猴版设置面板的三项密钥输入框默认均为 `password` 类型（不回显），带「显示 / 隐藏」切换，关闭或保存面板后重置为隐藏。
 
 ---
 
@@ -142,8 +143,8 @@ Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
 
 | 权限 / 主机 | 用途 |
 | --- | --- |
-| `storage`（`chrome.storage.local`） | 在本机保存你填写的讯飞 AppID / APIKey / APISecret 与偏好设置（识别语言、静音时长、自动发送开关），仅本机可读，不同步到云端。 |
-| `offscreen` | Manifest V3 的后台服务工作进程无法直接持有麦克风音频流，扩展通过 offscreen 文档在后台采集麦克风 PCM 音频；不用于页面截图、录屏或读取其他页面内容。 |
+| `storage`（`chrome.storage.local`） | 在本机保存你填写的讯飞 AppID / APIKey / APISecret 与偏好设置（识别语言、静音时长、自动发送开关）；**明文 JSON 存储、未加密、未接入系统钥匙串**，不同步到云端；同账户本机程序 / 脚本可读取落盘内容，风险与缓解建议见 [PRIVACY.md](PRIVACY.md) 第 2 节。 |
+| `offscreen` | Manifest V3 的后台服务工作进程无法直接持有麦克风音频流，扩展通过 offscreen 文档在后台以 AudioWorklet（处理器名 `dsv-pcm-capture`，统一下采样帧长 1024 帧）采集麦克风 PCM 音频；不用于页面截图、录屏或读取其他页面内容。 |
 | 麦克风权限（扩展源 `chrome-extension://<扩展ID>`） | 扩展首次安装后需在**设置页（options.html）点「授权麦克风」**并允许一次（浏览器不允许 offscreen 离屏文档弹权限提示）。仅在你主动点击录音时采集麦克风音频；可随时打开 `edge://settings/content/microphone`（Chrome 为 `chrome://settings/content/microphone`），在“允许使用麦克风”里移除本扩展来撤销。 |
 | host：`https://chat.deepseek.com/*` | 内容脚本只在 DeepSeek 网页版注入：把麦克风按钮嵌入输入框、把识别文字写回输入框。 |
 | host：`https://iat-api.xfyun.cn/*` | 仅与讯飞听写接口 `wss://iat-api.xfyun.cn/v2/iat` 建立鉴权 WebSocket，传输麦克风音频与识别结果。 |
@@ -151,7 +152,8 @@ Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
 ### 隐私与安全
 
 - 不收集姓名、账号、对话内容、录音文件等任何个人数据；无遥测、无统计、无广告。
-- 音频流只在录音期间直连发往讯飞听写接口用于转写；不持久化保存音频，仅在本机内存中暂存用于本次转写（会话结束 / 取消即释放）；开发者不接收、不存储你的音频与识别文字。
+- 密钥以明文保存在本机浏览器本地存储（未加密、未接系统钥匙串），同账户本机程序 / 脚本可读取落盘；请勿在公共 / 共享电脑保存，离席锁屏并定期轮换密钥（详见 [PRIVACY.md](PRIVACY.md) §2）。
+- 麦克风音频在本机经 AudioWorklet 分帧处理（40 ms / 1280 B），输出保持静音、不回放；音频流只在录音期间直连发往讯飞听写接口用于转写，不持久化保存，仅在本机内存中暂存用于本次转写（会话结束 / 取消即释放）；开发者不接收、不存储你的音频与识别文字。
 - 扩展不加载远程代码，所有逻辑在本地包内运行。
 - 完整政策见 [PRIVACY.md](PRIVACY.md)。
 
@@ -175,15 +177,18 @@ Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
 
 ```
 DeepSeek语音输入/
+├── .github/workflows/ci.yml            # GitHub Actions CI（ubuntu 环境运行全量测试）
 ├── extension/                          # Manifest V3 浏览器扩展源码（manifest.json 在根）
+│   └── shared/pcm-worklet.js           # AudioWorklet PCM 采集处理器（dsv-pcm-capture）
 ├── dist/                               # 打包产物与校验值
-│   ├── deepseek-voice-input-v2.1.0.zip # 当前版本（扩展与油猴统一版本号）
+│   ├── deepseek-voice-input-v2.1.0.zip # 当前版本（扩展与油猴统一版本号；根目录含 LICENSE / LICENSE-DOCS.md / NOTICE.md）
 │   ├── deepseek-voice-input-v1.1.0.zip # 上一版（历史留存）
 │   ├── deepseek-voice-input-v1.0.0.zip # 首发版（历史留存）
 │   └── SHA256.txt                      # 当前版本 zip 的 SHA-256
-├── 发布资料/                           # 扩展版使用说明 / Edge 加载项上架资料
+├── 发布资料/                           # 扩展版使用说明 / Edge 加载项上架资料 / 提审清单与真实截图拍摄清单
 ├── 预览/                               # v2.1.0 界面截图（4 张 1280×800）与 300×300 商店徽标
-├── 测试/                               # Node 测试脚本与预览截图生成脚本（单元 / 端到端 / 真机校验）
+├── 测试/                               # Node 测试脚本、跨平台浏览器工具与预览截图生成脚本（单元 / 端到端 / 真机校验）
+│   └── browser-utils.mjs               # 跨平台浏览器探测 / 启动工具（DSV_BROWSER）
 ├── deepseek-voice.user.js              # Tampermonkey 油猴脚本 v2.1.0（备选安装方式）
 ├── 使用说明-油猴版.md                  # 油猴版详细说明
 ├── README.md                           # 本文件
@@ -196,33 +201,37 @@ DeepSeek语音输入/
 
 ## 开发与测试
 
-测试脚本位于 `测试/` 目录，需要本机装有 Node.js。Windows（无头 Edge）与 Linux（Chromium）均可运行，可用环境变量 `DSV_BROWSER` 指定浏览器可执行文件路径（不设时 Windows 依次查找 Edge，Linux 依次查找 `chromium` / `chromium-browser` / `google-chrome` / `google-chrome-stable`）。
+测试脚本位于 `测试/` 目录，需要本机装有 Node.js；脚本已改为跨平台（Windows / macOS / Linux），可用环境变量 `DSV_BROWSER` 指定浏览器可执行文件（Chromium / Chrome for Testing / Chrome / Microsoft Edge）；不设时按平台依次查找可用浏览器，Linux 下使用 Chromium / Chrome for Testing。GitHub Actions CI（`.github/workflows/ci.yml`）在 ubuntu 环境运行全量测试。
+
+> **自动化浏览器说明：** 品牌版 Google Chrome 自 137 起默认不再支持 `--load-extension` 加载未打包扩展；自动化 E2E 请使用 Chromium / Chrome for Testing / Microsoft Edge，或通过 `DSV_BROWSER` 指定可用浏览器路径。
 
 ```powershell
 # 进入测试目录，首次运行先安装依赖（ws）
 cd 测试
 npm install
 
-# 语法检查（扩展 7 个 js + 油猴脚本）
+# 语法检查（扩展 8 个 js + 油猴脚本）
 node --check ../extension/background.js
 node --check ../extension/offscreen.js
 node --check ../extension/options.js
 node --check ../extension/shared/core.js
 node --check ../extension/shared/selectors.js
 node --check ../extension/shared/layout.js
+node --check ../extension/shared/pcm-worklet.js
 node --check ../extension/content/content.js
 node --check ../deepseek-voice.user.js
 
-# 油猴脚本离线单元测试（6 项）：HMAC-SHA256 签名、鉴权 URL、重采样、PCM 编码、结果拼接、错误码映射
+# 油猴脚本离线单元测试（11 项）：HMAC-SHA256 签名、鉴权 URL、重采样、PCM 编码、结果拼接、错误码映射、
+# 动态修正业务参数（dwa=wpgs）与 pgs/rpl/rg 累加器、AudioWorklet 源码门禁
 node unit-test.mjs
 
-# 油猴脚本端到端测试（29 项）：无头浏览器加载 ui-tail.js + test-page.html，走本地 mock 讯飞服务
+# 油猴脚本端到端测试（34 项）：无头浏览器加载 deepseek-voice.user.js + test-page.html，走本地 mock 讯飞服务
 node e2e-test.mjs
 
-# 扩展离线单元测试（31 项）：core 签名/错误归类 + selectors 选择器策略 + layout 设备形态/锚点矩阵
+# 扩展离线单元测试（35 项）：core 签名/错误归类/动态修正 + selectors 选择器策略 + layout 设备形态/锚点矩阵 + AudioWorklet 架构门禁
 node ext-unit-test.mjs
 
-# 扩展端到端测试（76 项）：无头浏览器解压加载 MV3 扩展 + 本地 mock 讯飞 WebSocket，
+# 扩展端到端测试（81 项）：无头浏览器解压加载 MV3 扩展 + 本地 mock 讯飞 WebSocket，
 # 覆盖 ok / silent / error / robust（用户改字与输入框被替换）/ autosendok / autosendfail（自动发送不谎报）/
 # lifecycle（pagehide 与关标签释放麦克风）/ slowhs（握手中取消清理）/ options（授权按钮 + 保存 + 测试连接 + manifest 校验）
 node ext-e2e-test.mjs
@@ -244,7 +253,9 @@ node ext-screenshot.mjs
 # XFY_APPID=... XFY_APIKEY=... XFY_APISECRET=... node real-xfyun-check.mjs <wav 文件> [zh_cn|en_us]
 ```
 
-Linux / 云主机示例：`DSV_BROWSER=/usr/local/bin/chromium node ext-e2e-test.mjs`（`e2e-test.mjs`、`ext-responsive-test.mjs` 同理）。
+跨平台示例：`DSV_BROWSER=/usr/local/bin/chromium node ext-e2e-test.mjs`（`e2e-test.mjs`、`ext-responsive-test.mjs` 同理；macOS / Linux 均可通过 `DSV_BROWSER` 指定 Chromium / Chrome for Testing / Edge 路径）。
+
+**界面刷新监听实现：** 扩展与油猴版主刷新不再使用每秒 `setInterval`，改为 `MutationObserver` + `ResizeObserver` + `IntersectionObserver` + `requestAnimationFrame` 合并刷新，并保留 5 秒低频兜底；页面隐藏时暂停，恢复可见后刷新；SPA 重挂载与内嵌按钮重挂保持有效。
 
 ## 免责声明
 
@@ -259,11 +270,12 @@ Linux / 云主机示例：`DSV_BROWSER=/usr/local/bin/chromium node ext-e2e-test
 | 范围 | 适用对象 | 许可 |
 | --- | --- | --- |
 | **代码** | `extension/**`（含 `extension/icons/**` 图标）、`deepseek-voice.user.js`、`测试/**` 下的 `.js` / `.mjs` / `.ps1` 与测试页面 `.html` | **[Apache License 2.0](LICENSE)**（SPDX：`Apache-2.0`） |
-| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`发布资料/**`、`docs/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **[CC BY 4.0](LICENSE-DOCS.md)**（SPDX：`CC-BY-4.0`） |
+| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`发布资料/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **[CC BY 4.0](LICENSE-DOCS.md)**（SPDX：`CC-BY-4.0`） |
 | **第三方商标 / 服务** | DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey 等名称与商标 | 归各自权利人所有 |
 | **测试依赖** | `测试/` 目录使用的 `ws` | MIT（仅开发测试用，不进入扩展运行包） |
 
-- **代码（Apache-2.0）**：可商用、可修改、可再分发；须保留版权与许可声明、注明修改；贡献者授予明确的专利许可。详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+- **代码（Apache-2.0）**：可商用、可修改、可再分发；须保留版权与许可声明、注明修改；贡献者授予明确的专利许可。源码文件顶部带 Apache-2.0 许可头与版权行。详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+- **发行包许可文件**：`dist/deepseek-voice-input-v2.1.0.zip` 根目录除 `manifest.json` 与运行文件外，纳入 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md` 三个许可文件（由 `测试/verify-pack.mjs` 校验）。
 - **文档与预览素材（CC BY 4.0）**：可复制、转载、改编与商用；须署名 **Gideon Wang（gideonwj）**、附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)与 [CC BY 4.0 许可链接](https://creativecommons.org/licenses/by/4.0/)，并说明是否作过修改。详见 [LICENSE-DOCS.md](LICENSE-DOCS.md)。
 - **原创声明**：本项目全部代码、文档与预览素材均由作者 **Gideon Wang（gideonwj）** 独立原创完成，不含任何第三方项目代码。详见 [NOTICE.md](NOTICE.md) §2.3。
 - **第三方声明**：本项目与上述公司/产品无隶属、合作或背书关系，相关服务的使用另受其各自服务条款约束。

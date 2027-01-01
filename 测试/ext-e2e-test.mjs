@@ -8,9 +8,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
+import { findBrowserPath, killBrowser, extraBrowserArgs, spawnOpts } from './browser-utils.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const extSrcDir = path.join(here, '..', 'extension');
@@ -61,12 +62,21 @@ server.on('upgrade', (req, socket, head) => {
   socket.destroy();
 });
 
-function sendResult(ws, status, text) {
+// 官方协议字段：sn=片段序号、pgs=apd(追加)/rpl(替换)、rg=替换区间、ls=最后一片；text 经 ws.cw.w 承载
+function sendResult(ws, { status, sn, pgs, rg, ls, text }) {
+  const result = { ws: [{ cw: [{ w: text }] }] };
+  if (sn != null) result.sn = sn;
+  if (pgs) result.pgs = pgs;
+  if (rg) result.rg = rg;
+  if (ls != null) result.ls = ls;
   ws.send(JSON.stringify({
     code: 0, message: 'success', sid: 'mock',
-    data: { status, result: { ws: [{ cw: [{ w: text }] }] } },
+    data: { status, result },
   }));
 }
+
+// 讯飞 business 官方允许字段（dwa=wpgs 为开启流式动态修正）；出现其他键即视为自编字段
+const ALLOWED_BUSINESS_KEYS = ['language', 'domain', 'accent', 'eos', 'ptt', 'rlang', 'nunum', 'dwa'];
 
 let connSeq = 0;
 wss.on('connection', (ws, req) => {
@@ -104,8 +114,12 @@ wss.on('connection', (ws, req) => {
       if (d.status !== 0) state.errors.push('首帧 status 应为 0，实际 ' + d.status);
       if (d.format !== 'audio/L16;rate=16000' || d.encoding !== 'raw') state.errors.push('音频格式参数不对');
       if (audioBuf.length !== 1280) state.errors.push('首帧音频应为 1280 字节，实际 ' + audioBuf.length);
-      if (state.appId === 'testapp') {
-        if (!msg.business || msg.business.domain !== 'iat' || msg.business.language !== 'zh_cn' || msg.business.accent !== 'mandarin') state.errors.push('business 参数不对');
+      if (state.appId === 'testapp' || state.appId === 'optionapp') {
+        const b = msg.business;
+        if (!b || b.domain !== 'iat' || b.language !== 'zh_cn' || b.accent !== 'mandarin') state.errors.push('business 参数不对');
+        if (!b || b.dwa !== 'wpgs') state.errors.push('business 未开启 dwa=wpgs 动态修正');
+        const unknownKeys = Object.keys(b || {}).filter((k) => !ALLOWED_BUSINESS_KEYS.includes(k));
+        if (unknownKeys.length) state.errors.push('business 出现自编字段：' + unknownKeys.join(','));
       }
       if (state.appId === 'badapp') {
         setTimeout(() => {
@@ -118,7 +132,7 @@ wss.on('connection', (ws, req) => {
       }
       if (state.appId === 'silentapp') {
         setTimeout(() => {
-          try { sendResult(ws, 2, EXPECTED_SILENT); } catch (e) { /* ignore */ }
+          try { sendResult(ws, { status: 2, sn: 1, pgs: 'apd', text: EXPECTED_SILENT }); } catch (e) { /* ignore */ }
           state.finalSent = true;
           setTimeout(() => { try { ws.close(); } catch (e) { /* ignore */ } }, 120);
         }, 500);
@@ -136,14 +150,14 @@ wss.on('connection', (ws, req) => {
     if (state.appId === 'testapp') {
       if (d.status === 1 && !state.interimSent && state.frames >= 3) {
         state.interimSent = true;
-        sendResult(ws, 1, '你好，');
+        sendResult(ws, { status: 1, sn: 1, pgs: 'apd', text: '你好，' });
       }
       if (d.status === 2) {
         if (state.statuses.filter((s) => s === 2).length > 1) state.errors.push('出现多个 status=2 帧');
         setTimeout(() => {
-          sendResult(ws, 1, '世界。');
+          sendResult(ws, { status: 1, sn: 2, pgs: 'apd', text: '世界。' });
           setTimeout(() => {
-            sendResult(ws, 2, '这是讯飞');
+            sendResult(ws, { status: 2, sn: 3, pgs: 'rpl', rg: [2, 3], text: '世界。这是讯飞' });
             state.finalSent = true;
           }, 60);
         }, 80);
@@ -157,18 +171,6 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const httpPort = server.address().port;
 console.log('mock 服务已启动：http://127.0.0.1:' + httpPort);
 
-function findBrowserPath() {
-  if (process.env.DSV_BROWSER && fs.existsSync(process.env.DSV_BROWSER)) return process.env.DSV_BROWSER;
-  if (process.platform === 'win32') {
-    return ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe']
-      .find((p) => fs.existsSync(p)) || null;
-  }
-  for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable']) {
-    const probe = spawnSync('which', [name], { stdio: ['ignore', 'pipe', 'ignore'] });
-    if (probe.status === 0) return probe.stdout.toString().trim();
-  }
-  return null;
-}
 const edgePath = findBrowserPath();
 if (!edgePath) { console.error('找不到可用浏览器（可设置环境变量 DSV_BROWSER 指定浏览器可执行文件）'); process.exit(2); }
 
@@ -239,9 +241,10 @@ class EdgeDriver {
       `--disable-extensions-except=${this.buildDir}`,
       `--remote-debugging-port=${dbgPort}`,
       `--user-data-dir=${profileDir}`,
+      ...extraBrowserArgs(),
       'about:blank',
     ];
-    this.edge = spawn(edgePath, args, { stdio: 'ignore' });
+    this.edge = spawn(edgePath, args, spawnOpts());
     this.profileDir = profileDir;
     if (pageUrl) this.startPageUrl = pageUrl;
   }
@@ -377,8 +380,7 @@ class EdgeDriver {
 
   kill() {
     for (const c of this.conns.values()) { try { c.cdp.close(); } catch (e) { /* ignore */ } }
-    try { spawnSync('taskkill', ['/PID', String(this.edge.pid), '/T', '/F'], { stdio: 'ignore' }); } catch (e) { /* ignore */ }
-    try { this.edge && this.edge.kill(); } catch (e) { /* ignore */ }
+    killBrowser(this.edge);
     setTimeout(() => {
       for (const d of [this.profileDir]) {
         try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { /* ignore */ }
@@ -453,7 +455,13 @@ async function runPageMode(mode) {
         live && { val: live.inputValue, cls: live.inlineMicClass });
       check(mode, '计时器在走（≥ 00:00）', !!live && /^\d\d:\d\d$/.test(live.capTime || ''), live && live.capTime);
 
-      await sleep(700);
+      // 先确认 mock 讯飞已收到 >0.5 秒 PCM，避免跨平台/慢机下固定等待造成时长断言偶发抖动
+      for (let i = 0; i < 80; i++) {
+        const conn = mock.all.find((x) => x.appId === 'testapp');
+        if (conn && conn.audioBytes > 16800) break;
+        await sleep(100);
+      }
+      await sleep(150);
       const doneRect = await driver.evalJs('__dsvRect("cap-done")');
       await driver.mouseClick(doneRect.x, doneRect.y);
       const wantFinal = BASE_TEXT + EXPECTED_OK;
@@ -489,9 +497,27 @@ async function runPageMode(mode) {
       check(mode, '设置面板标题与麦克风提示统一为「DeepSeek 语音输入」',
         !!dsvTitles && dsvTitles.panel === 'DeepSeek 语音输入 · 设置' && /^DeepSeek 语音输入/.test(dsvTitles.micTitle || '') && dsvTitles.micAria === 'DeepSeek 语音输入',
         dsvTitles);
-      check(mode, '设置面板回填了当前配置',
-        !!afterCtx && afterCtx.panelValues.appId === 'testapp' && afterCtx.panelValues.apiKey === 'testkey' && afterCtx.panelValues.apiSecret === 'testsecret' && afterCtx.panelValues.lang === 'zh_cn' && afterCtx.panelValues.eos === '2000' && afterCtx.panelValues.autoSend === false,
-        afterCtx && afterCtx.panelValues);
+      check(mode, '设置面板回填了当前配置（密钥 password 遮蔽，快照只回传元数据）',
+        !!afterCtx && afterCtx.panelValues && afterCtx.panelValues.appId === 'testapp' && afterCtx.panelValues.lang === 'zh_cn' && afterCtx.panelValues.eos === '2000' && afterCtx.panelValues.autoSend === false &&
+        afterCtx.secretFields && afterCtx.secretFields.apiKeyType === 'password' && afterCtx.secretFields.apiSecretType === 'password' &&
+        afterCtx.secretFields.apiKeyLength === 7 && afterCtx.secretFields.apiSecretLength === 10 &&
+        afterCtx.secretFields.apiKeyFilled === true && afterCtx.secretFields.apiSecretFilled === true,
+        afterCtx && { panelValues: afterCtx.panelValues, secretFields: afterCtx.secretFields });
+      const snapPublic = (s) => JSON.stringify({ panelValues: s && s.panelValues, secretFields: s && s.secretFields });
+      check(mode, '状态快照不回传密钥明文（panelValues/secretFields 不含 testkey/testsecret）',
+        !snapPublic(afterCtx).includes('testkey') && !snapPublic(afterCtx).includes('testsecret'), afterCtx && { panelValues: afterCtx.panelValues, secretFields: afterCtx.secretFields });
+
+      // 真实鼠标点击密钥显隐切换按钮：password → text，再点一次回 password
+      const pwRect = await driver.evalJs('__dsvRect("pw-apikey")');
+      await driver.mouseClick(pwRect.x, pwRect.y);
+      const toggled = await driver.evalJs('window.__dsvState()');
+      check(mode, '点击 APIKey「显示」按钮后密钥框切为 text 明文',
+        !!toggled && toggled.secretFields && toggled.secretFields.apiKeyType === 'text', toggled && toggled.secretFields);
+      const pwRect2 = await driver.evalJs('__dsvRect("pw-apikey")');
+      await driver.mouseClick(pwRect2.x, pwRect2.y);
+      const toggledBack = await driver.evalJs('window.__dsvState()');
+      check(mode, '再点一次切回 password 遮蔽',
+        !!toggledBack && toggledBack.secretFields && toggledBack.secretFields.apiKeyType === 'password', toggledBack && toggledBack.secretFields);
       // v1.1.0：右键设置面板里的麦克风权限状态行 + 去授权按钮
       const perm = await driver.waitFor((s) => s.permText && !s.permText.includes('检测中'), 4000);
       check(mode, '设置面板显示麦克风权限状态行与「去授权/设置页」按钮（状态已从后台查询返回）',
@@ -515,8 +541,12 @@ async function runPageMode(mode) {
       const stored = await driver.readStorage();
       check(mode, '点击保存后面板关闭、出现“设置已保存”提示、chrome.storage.local 写入 dsv_config_v1',
         !!afterSave && afterSave.panelHidden === true && afterSave.toastTitle === '设置已保存' &&
-        stored && stored.appId === 'testapp' && stored.apiKey === 'testkey' && stored.apiSecret === 'testsecret',
+        stored && stored.appId === 'testapp',
         { panelHidden: afterSave && afterSave.panelHidden, toast: afterSave && afterSave.toastTitle, stored });
+      check(mode, '保存后本地存储仍写明文密钥（产品行为：未做客户端加密）',
+        !!stored && stored.apiKey === 'testkey' && stored.apiSecret === 'testsecret', stored);
+      check(mode, '保存后状态快照仍不回传密钥明文',
+        !snapPublic(afterSave).includes('testkey') && !snapPublic(afterSave).includes('testsecret'), afterSave && afterSave.panelValues);
 
       // 设置面板的「去授权 / 设置页」按钮 → 打开扩展设置页 options.html
       await driver.mouseClick(micRect0.x, micRect0.y, 'right');
@@ -656,8 +686,8 @@ async function runOptionsMode() {
     await driver.send('page', 'Runtime.enable');
     await sleep(300);
 
-    const initialPw = await driver.evalJs('document.getElementById("in-appid").type');
-    check('options', '密钥输入框默认是 password 类型（不回显）', initialPw === 'password', initialPw);
+    const initialPw = await driver.evalJs('(() => ["in-appid", "in-apikey", "in-apisecret"].every((id) => document.getElementById(id).type === "password"))()');
+    check('options', '三项密钥输入框默认是 password 类型（不回显）', initialPw === true, initialPw);
     const optTitle = await driver.evalJs('document.querySelector(".panel-title span").textContent');
     check('options', '设置页标题为「DeepSeek 语音输入 · 设置」', optTitle === 'DeepSeek 语音输入 · 设置', optTitle);
     const manName = await driver.evalJs('chrome.runtime.getManifest().name', 'sw');
@@ -736,9 +766,8 @@ async function runOptionsMode() {
     check('options', '测试连接链路（options → background → offscreen → mock WS）返回成功',
       !!testRes && /连接成功/.test(testRes.text || '') && /ok/.test(testRes.cls || ''), testRes);
 
-    // 密码显示切换
-    await driver.evalJs('document.querySelector(\'[data-for="in-appid"]\').click()');
-    const toggled = await driver.evalJs('document.getElementById("in-appid").type');
+    // 密码显示切换：优先新按钮 id pw-appid，兼容旧 data-for 选择器
+    const toggled = await driver.evalJs('(() => { const btn = document.getElementById("pw-appid") || document.querySelector(\'[data-for="in-appid"]\'); if (!btn) return "no-btn"; btn.click(); return document.getElementById("in-appid").type; })()');
     check('options', '点“显示”可把密钥框切为明文', toggled === 'text', toggled);
   } catch (e) {
     console.error('options 场景驱动出错：', e);
@@ -764,8 +793,10 @@ const okConn = mock.byApp.testapp;
 check('ok', '握手 URL 带 authorization（base64 内含 hmac-sha256 与 api_key）/ RFC1123 GMT date / host=iat-api.xfyun.cn',
   !!okConn && okConn.url.hasAuthorization && /algorithm="hmac-sha256"/.test(okConn.url.authDecoded || '') && /api_key="testkey"/.test(okConn.url.authDecoded || '') && /GMT$/.test(okConn.url.date || '') && okConn.url.host === 'iat-api.xfyun.cn',
   okConn && okConn.url);
-check('ok', '首帧带 common.app_id=testapp + business(iat/zh_cn/mandarin) + 格式 audio/L16;rate=16000/raw/status=0/1280B',
-  !!okConn && okConn.firstFrame && !okConn.errors.some((e) => /首帧|business|格式|app_id/.test(e)),
+check('ok', '首帧带 common.app_id=testapp + business(iat/zh_cn/mandarin/dwa=wpgs) + 格式 audio/L16;rate=16000/raw/status=0/1280B',
+  !!okConn && okConn.firstFrame && okConn.firstFrame.business && okConn.firstFrame.business.dwa === 'wpgs' &&
+  Object.keys(okConn.firstFrame.business).every((k) => ALLOWED_BUSINESS_KEYS.includes(k)) &&
+  !okConn.errors.some((e) => /首帧|business|格式|app_id/.test(e)),
   okConn && okConn.firstFrame);
 {
   const testConns = mock.all.filter((s) => s.appId === 'testapp');
@@ -784,7 +815,11 @@ check('ok', '首帧带 common.app_id=testapp + business(iat/zh_cn/mandarin) + �
     { conns: testConns.length, st2: st2.slice(0, 20).join(','), err: testConns[1] && testConns[1].errors });
 }
 const optConn = mock.byApp.optionapp;
-check('options', '测试连接到达 mock 讯飞服务（offscreen WebSocket 链路贯通）', !!optConn && optConn.frames >= 1 && optConn.errors.length === 0, optConn && { frames: optConn.frames, errors: optConn.errors });
+check('options', '测试连接到达 mock 讯飞服务（offscreen WebSocket 链路贯通，business 同样带 dwa=wpgs）',
+  !!optConn && optConn.frames >= 1 && optConn.errors.length === 0 &&
+  optConn.firstFrame && optConn.firstFrame.business && optConn.firstFrame.business.dwa === 'wpgs' &&
+  Object.keys(optConn.firstFrame.business).every((k) => ALLOWED_BUSINESS_KEYS.includes(k)),
+  optConn && { frames: optConn.frames, errors: optConn.errors, business: optConn.firstFrame && optConn.firstFrame.business });
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n结果：${results.length - failed.length}/${results.length} 项通过` + (failed.length ? '；失败项：\n  ' + failed.map((f) => '[' + f.mode + '] ' + f.name).join('\n  ') : ''));

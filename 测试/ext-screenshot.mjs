@@ -5,9 +5,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
+import { findBrowserPath, killBrowser, extraBrowserArgs, spawnOpts } from './browser-utils.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -78,11 +79,8 @@ wss.on('connection', (ws) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const httpPort = server.address().port;
 
-const edgePath = [
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-].find((p) => fs.existsSync(p));
-if (!edgePath) { console.error('找不到 msedge.exe'); process.exit(2); }
+const edgePath = findBrowserPath();
+if (!edgePath) { console.error('找不到可用浏览器（可设置环境变量 DSV_BROWSER 指定浏览器可执行文件）'); process.exit(2); }
 
 async function freePort() {
   return new Promise((resolve) => {
@@ -149,8 +147,9 @@ class Driver {
       `--disable-extensions-except=${buildDir}`,
       `--remote-debugging-port=${dbgPort}`,
       `--user-data-dir=${this.profileDir}`,
+      ...extraBrowserArgs(),
       'about:blank',
-    ], { stdio: 'ignore' });
+    ], spawnOpts());
   }
 
   async listTargets() {
@@ -266,8 +265,7 @@ class Driver {
 
   kill() {
     for (const c of this.conns.values()) { try { c.cdp.close(); } catch (e) { /* ignore */ } }
-    try { spawnSync('taskkill', ['/PID', String(this.edge.pid), '/T', '/F'], { stdio: 'ignore' }); } catch (e) { /* ignore */ }
-    try { this.edge && this.edge.kill(); } catch (e) { /* ignore */ }
+    killBrowser(this.edge);
     setTimeout(() => {
       for (const d of [this.profileDir, buildDir]) {
         try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { /* ignore */ }

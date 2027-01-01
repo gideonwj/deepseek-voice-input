@@ -1,3 +1,18 @@
+/*
+ * Copyright 2027 Gideon Wang (gideonwj)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 /* =====================================================================
  * content script：只负责页面 UI / DOM / 输入框读写与消息转发。
  * 麦克风采集、音频重采样、WebSocket 鉴权收发全部在 offscreen 文档完成；
@@ -150,6 +165,11 @@ const CSS = `
   .field input, .field select { width: 100%; height: 33px; border: 1px solid #3d4045; border-radius: 8px; padding: 0 9px; font-size: 13px; color: #f3f4f6; background: #2a2c2f; outline: none; }
   .field input::placeholder { color: #6b7078; }
   .field input:focus, .field select:focus { border-color: #4d6bfe; box-shadow: 0 0 0 2px rgba(77, 107, 254, .22); }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap input { width: 100%; height: 33px; border: 1px solid #3d4045; border-radius: 8px; padding: 0 58px 0 9px; font-size: 13px; color: #f3f4f6; background: #2a2c2f; outline: none; }
+  .pw-toggle { position: absolute; right: 6px; border: none; background: transparent; color: #8b909a; font-size: 12px; cursor: pointer; padding: 4px 8px; border-radius: 6px; outline: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .pw-toggle:hover { background: rgba(255, 255, 255, .09); color: #e5e7eb; }
+  .pw-toggle:focus-visible { box-shadow: 0 0 0 2px rgba(77, 107, 254, .35); }
   .row { display: flex; gap: 8px; }
   .row .half { flex: 1; min-width: 0; }
   .check { display: flex; align-items: center; gap: 6px; margin: 4px 0 9px; color: #cbd5e1; cursor: pointer; }
@@ -272,9 +292,9 @@ async function init() {
           <span class="perm-text" id="perm-text">麦克风权限：检测中…</span>
           <button class="perm-btn" id="btn-auth" type="button" title="打开扩展设置页授权麦克风">去授权</button>
         </div>
-        <label class="field"><span>AppID</span><input id="in-appid" type="password" autocomplete="off" spellcheck="false" placeholder="讯飞控制台 → 应用管理"></label>
-        <label class="field"><span>APIKey</span><input id="in-apikey" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串"></label>
-        <label class="field"><span>APISecret</span><input id="in-apisecret" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串"></label>
+        <label class="field"><span>AppID</span><div class="input-wrap"><input id="in-appid" type="password" autocomplete="off" spellcheck="false" placeholder="讯飞控制台 → 应用管理"><button type="button" class="pw-toggle" id="pw-appid" data-for="in-appid" aria-label="显示或隐藏">显示</button></div></label>
+        <label class="field"><span>APIKey</span><div class="input-wrap"><input id="in-apikey" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串"><button type="button" class="pw-toggle" id="pw-apikey" data-for="in-apikey" aria-label="显示或隐藏">显示</button></div></label>
+        <label class="field"><span>APISecret</span><div class="input-wrap"><input id="in-apisecret" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串"><button type="button" class="pw-toggle" id="pw-apisecret" data-for="in-apisecret" aria-label="显示或隐藏">显示</button></div></label>
         <div class="row">
           <label class="field half"><span>识别语言</span><select id="in-lang"><option value="zh_cn">中文普通话</option><option value="en_us">英文</option></select></label>
           <label class="field half"><span>静音自动结束</span><select id="in-eos"><option value="1500">1.5 秒</option><option value="2000">2 秒</option><option value="3000">3 秒</option><option value="5000">5 秒</option></select></label>
@@ -328,6 +348,9 @@ async function init() {
   const inAppId = $('in-appid');
   const inApiKey = $('in-apikey');
   const inApiSecret = $('in-apisecret');
+  const pwAppId = $('pw-appid');
+  const pwApiKey = $('pw-apikey');
+  const pwApiSecret = $('pw-apisecret');
   const inLang = $('in-lang');
   const inEos = $('in-eos');
   const inAutoSend = $('in-autosend');
@@ -659,6 +682,35 @@ async function init() {
     } catch (e) { renderMicPerm('unknown'); }
   }
 
+  /* ---------- 密钥框显示 / 隐藏切换（password ↔ text，关闭/保存/重开重置为遮蔽） ---------- */
+  const secretToggles = [
+    { btn: pwAppId, input: inAppId },
+    { btn: pwApiKey, input: inApiKey },
+    { btn: pwApiSecret, input: inApiSecret },
+  ];
+
+  function syncToggleBtn(pair) {
+    const show = pair.input.type === 'text';
+    pair.btn.textContent = show ? '隐藏' : '显示';
+    pair.btn.setAttribute('aria-label', show ? '隐藏' : '显示');
+  }
+
+  function bindSecretToggles() {
+    for (const pair of secretToggles) {
+      pair.btn.addEventListener('click', () => {
+        pair.input.type = pair.input.type === 'password' ? 'text' : 'password';
+        syncToggleBtn(pair);
+      });
+    }
+  }
+
+  function resetSecretToggles() {
+    for (const pair of secretToggles) {
+      pair.input.type = 'password';
+      syncToggleBtn(pair);
+    }
+  }
+
   function openSettings(focusFirst) {
     updateAnchor();
     panel.hidden = false;
@@ -668,6 +720,7 @@ async function init() {
     inLang.value = config.language || 'zh_cn';
     inEos.value = String(config.eos || 3000);
     inAutoSend.checked = !!config.autoSend;
+    resetSecretToggles();
     testResult.hidden = true;
     testResult.className = 'test-result';
     refreshMicPermission();
@@ -675,6 +728,7 @@ async function init() {
   }
 
   function closeSettings() {
+    resetSecretToggles();
     panel.hidden = true;
   }
 
@@ -1067,6 +1121,8 @@ async function init() {
     try { chrome.runtime.sendMessage({ type: 'dsv:openOptions' }).catch(() => {}); } catch (err) { /* ignore */ }
   });
 
+  bindSecretToggles();
+
   // 预热：鼠标移到麦克风上 / 按下 / 输入框聚焦时提前叫醒后台与 offscreen（不碰麦克风）
   inlineBtn.addEventListener('pointerenter', prewarm);
   inlineBtn.addEventListener('pointerdown', prewarm);
@@ -1166,10 +1222,31 @@ async function init() {
     }
   } catch (e) { /* ignore */ }
 
-  // 页面被卸载/刷新/进入后台缓存（pagehide）时：若还在录音则立刻取消会话，释放麦克风与讯飞连接
+  // 页面被卸载/刷新/进入后台缓存（pagehide）时：若还在录音则立刻取消会话，释放麦克风与讯飞连接；
+  // 同时清理兜底定时器与全部观察器，避免 bfcache 恢复后旧回调引用已脱离的节点
   window.addEventListener('pagehide', () => {
     if (ui.sessionActive || ui.phase !== 'idle') {
       try { chrome.runtime.sendMessage({ type: 'dsv:cancel' }).catch(() => {}); } catch (e) { /* ignore */ }
+    }
+    stopFallbackTimer();
+    if (mo) { try { mo.disconnect(); } catch (e) { /* ignore */ } }
+    detachEditableObservers();
+    if (moDebounce) { clearTimeout(moDebounce); moDebounce = 0; }
+    if (refreshRaf) {
+      if (refreshRaf !== 1 && typeof cancelAnimationFrame === 'function') {
+        try { cancelAnimationFrame(refreshRaf); } catch (e) { /* ignore */ }
+      }
+      refreshRaf = 0;
+    }
+  });
+
+  // bfcache 恢复（pageshow persisted）或页面重新可见时：重新挂载、重绑观察目标并武装兜底定时器
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted || document.visibilityState === 'visible') {
+      ensureMicMounted();
+      bindEditableObservers();
+      updateAnchor();
+      armFallbackTimer();
     }
   });
 
@@ -1193,31 +1270,112 @@ async function init() {
     if (!panel.hidden) openSettings(false);
   });
 
-  /* ---------- 挂载 & 防止被路由重渲染移除 ---------- */
-  refreshLayoutState();
-  document.documentElement.appendChild(host);
-  ensureMicMounted();
-  updateAnchor();
-  prewarm(); // 页面加载即预热 background SW 与 offscreen 文档（不碰麦克风）
-  // 轮询防路由重渲染移除：页面可见时 1s 一次，切到后台标签页时暂停，避免无谓唤醒
-  setInterval(() => {
-    if (document.visibilityState === 'hidden') return;
-    ensureMicMounted();
-    updateAnchor();
-  }, 1000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { ensureMicMounted(); updateAnchor(); }
-  });
+  /* ---------- 位置跟随：事件驱动（MO / RO / IO / resize）+ 5s 低频兜底，rAF 合并 ---------- */
+  let fallbackTimer = 0;
+  let refreshRaf = 0;
+  let moDebounce = 0;
+  let editableNode = null;
+  let editableRO = null;
+  let editableIO = null;
+  let inView = true;
 
-  let remountTimer = 0;
-  try {
-    const mo = new MutationObserver(() => {
-      if (micPlacement === 'inline' && !inlineBtn.isConnected && !remountTimer) {
-        remountTimer = setTimeout(() => { remountTimer = 0; ensureMicMounted(); }, 120);
+  // rAF 合并刷新：回调内才做 ensureMicMounted / updateAnchor，避免每次 mutation 强制同步布局
+  function scheduleRefresh() {
+    if (refreshRaf) return;
+    const run = () => {
+      refreshRaf = 0;
+      if (document.visibilityState === 'hidden') return;
+      ensureMicMounted();
+      updateAnchor();
+    };
+    if (typeof requestAnimationFrame === 'function') refreshRaf = requestAnimationFrame(run);
+    else { refreshRaf = 1; setTimeout(run, 16); }
+  }
+
+  function detachEditableObservers() {
+    if (editableRO) { try { editableRO.disconnect(); } catch (e) { /* ignore */ } editableRO = null; }
+    if (editableIO) { try { editableIO.disconnect(); } catch (e) { /* ignore */ } editableIO = null; }
+    editableNode = null;
+  }
+
+  // 输入框节点变化时 disconnect 旧目标、observe 新目标；节点未变不重复绑定
+  function bindEditableObservers() {
+    const ta = findEditable();
+    if (ta === editableNode) return;
+    detachEditableObservers();
+    if (!ta) return;
+    editableNode = ta;
+    try {
+      if (typeof ResizeObserver !== 'undefined') {
+        editableRO = new ResizeObserver(() => scheduleRefresh());
+        editableRO.observe(ta);
       }
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof IntersectionObserver !== 'undefined') {
+        editableIO = new IntersectionObserver((entries) => {
+          for (const en of entries) { if (en.target === editableNode) inView = en.isIntersecting; }
+          scheduleRefresh();
+        }, {});
+        editableIO.observe(ta);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // SPA 重挂载检查：#dsv-root 被移除、内嵌麦克风被移除、输入框被替换 → 重挂并重新绑定观察目标
+  function structuralCheck() {
+    if (!document.documentElement.contains(host)) ensureMicMounted();
+    if (micPlacement === 'inline' && !inlineBtn.isConnected) ensureMicMounted();
+    bindEditableObservers();
+    scheduleRefresh();
+  }
+
+  function armFallbackTimer() {
+    if (fallbackTimer || document.visibilityState === 'hidden') return;
+    fallbackTimer = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
+      ensureMicMounted();
+      bindEditableObservers();
+      updateAnchor();
+    }, 5000);
+  }
+
+  function stopFallbackTimer() {
+    if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = 0; }
+  }
+
+  // MutationObserver：document.body/documentElement 子树 childList 变更，120ms 防抖后轻量检查并调度 rAF；
+  // mutation 回调本身不读布局、不直接跑探针
+  let mo = null;
+  try {
+    mo = new MutationObserver(() => {
+      if (moDebounce) return;
+      moDebounce = setTimeout(() => { moDebounce = 0; structuralCheck(); }, 120);
     });
     mo.observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) { /* ignore */ }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      stopFallbackTimer();
+    } else {
+      ensureMicMounted();
+      bindEditableObservers();
+      updateAnchor();
+      armFallbackTimer();
+    }
+  });
+
+  window.addEventListener('resize', () => scheduleRefresh(), { passive: true });
+
+  /* ---------- 挂载 & 首次主动刷新（不等兜底定时器） ---------- */
+  refreshLayoutState();
+  document.documentElement.appendChild(host);
+  ensureMicMounted();
+  bindEditableObservers();
+  updateAnchor();
+  prewarm(); // 页面加载即预热 background SW 与 offscreen 文档（不碰麦克风）
+  armFallbackTimer();
 
   // 仅本地测试页（127.0.0.1 / localhost）暴露只读测试钩子，便于 e2e 在 closed Shadow DOM 下读取 UI 状态；
   // 正式站点 chat.deepseek.com 永不挂载任何调试入口。
@@ -1244,13 +1402,21 @@ async function init() {
         permText: permText.textContent,
         permBtnText: btnAuth.textContent,
         permClass: permRow.className,
+        // panelValues 只回传非敏感字段；密钥明文绝不进入测试桥回包，可还原信息仅留类型/长度/是否已填
         panelValues: {
           appId: inAppId.value,
-          apiKey: inApiKey.value,
-          apiSecret: inApiSecret.value,
           lang: inLang.value,
           eos: inEos.value,
           autoSend: inAutoSend.checked,
+        },
+        secretFields: {
+          appIdType: inAppId.type,
+          apiKeyType: inApiKey.type,
+          apiSecretType: inApiSecret.type,
+          apiKeyLength: inApiKey.value.length,
+          apiSecretLength: inApiSecret.value.length,
+          apiKeyFilled: inApiKey.value.length > 0,
+          apiSecretFilled: inApiSecret.value.length > 0,
         },
         testResult: testResult.textContent,
         inputValue: fv,

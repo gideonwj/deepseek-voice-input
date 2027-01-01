@@ -15,9 +15,11 @@
 你在设置页主动填写的讯飞开放平台凭证（AppID、APIKey、APISecret）与偏好设置（识别语言、静音自动结束时长、自动发送开关），仅保存在你本机浏览器的本地存储中：
 
 - 扩展版：`chrome.storage.local`；
-- 油猴脚本版：Tampermonkey 本地存储。
+- 油猴脚本版：优先写入 `GM_setValue`（脚本管理器未提供该接口时，退回页面源 `localStorage`）。
 
-这些数据不会同步到云端，也不会被本扩展的开发者读取或转发到任何第三方服务器。
+**明文存储风险（请务必知悉）：** 上述凭证以**明文 JSON** 落盘，**未做加密、未接入系统钥匙串，也未做混淆**。同一操作系统账户下运行的其他程序、浏览器扩展或脚本，以及能访问该用户浏览器配置目录 / 页面同源存储的人均可读取落盘内容；这些数据不会同步到云端，也不会被本扩展的开发者读取或转发到任何第三方服务器。请仅在个人专用设备上保存密钥，离席锁屏，定期在讯飞控制台轮换 APIKey / APISecret，不要在公共 / 共享电脑上填写或保存。
+
+设置面板的三项密钥输入框默认均为 `password` 类型（不回显），带「显示 / 隐藏」切换；关闭或保存面板后输入框重置为隐藏。
 
 ### 3. 麦克风音频的处理
 
@@ -67,9 +69,11 @@ This extension does not collect, store, or upload any personally identifiable in
 The iFlytek (Xunfei) Open Platform credentials you enter in the settings (AppID, APIKey, APISecret) and your preferences (recognition language, silence auto-stop duration, auto-send toggle) are stored only in the local storage of your own browser:
 
 - Extension: `chrome.storage.local`;
-- Userscript: Tampermonkey local storage.
+- Userscript: `GM_setValue` first; if the userscript manager does not provide it, it falls back to page-origin `localStorage`.
 
-This data is not synced to the cloud and is never read or forwarded by the extension developer to any third-party server.
+**Plaintext storage risk (please read carefully):** the credentials are persisted as **plaintext JSON** — **not encrypted, not stored in a system keychain, and not obfuscated**. Other programs, browser extensions or scripts running under the same OS account, as well as anyone who can access your browser profile directory or page-origin storage, can read the persisted values. This data is not synced to the cloud and is never read or forwarded by the extension developer to any third-party server. Please save keys only on a personal dedicated device, lock the screen when you step away, rotate your APIKey / APISecret in the iFlytek console periodically, and never enter or save them on a public / shared computer.
+
+The three credential fields in the settings panel are `password` inputs by default (masked), with a show / hide toggle; they reset to masked after the panel is closed or saved.
 
 ### 3. How microphone audio is handled
 

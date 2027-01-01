@@ -120,12 +120,24 @@
             panelHidden: panel.hidden,
             panelValues: {
               appId: sr.getElementById('in-appid').value,
-              apiKey: sr.getElementById('in-apikey').value,
-              apiSecret: sr.getElementById('in-apisecret').value,
               lang: sr.getElementById('in-lang').value,
               eos: sr.getElementById('in-eos').value,
               autoSend: sr.getElementById('in-autosend').checked,
             },
+            secretFields: (() => {
+              const tpAppId = sr.getElementById('in-appid');
+              const tpApiKey = sr.getElementById('in-apikey');
+              const tpApiSecret = sr.getElementById('in-apisecret');
+              return {
+                appIdType: tpAppId.type,
+                apiKeyType: tpApiKey.type,
+                apiSecretType: tpApiSecret.type,
+                apiKeyLength: tpApiKey.value.length,
+                apiSecretLength: tpApiSecret.value.length,
+                apiKeyFilled: tpApiKey.value.length > 0,
+                apiSecretFilled: tpApiSecret.value.length > 0,
+              };
+            })(),
             inputValue: input.value,
             selectionStart: input.selectionStart,
             selectionEnd: input.selectionEnd,

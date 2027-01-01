@@ -148,6 +148,118 @@ await ok('协议常量：帧长 1280 字节、泵频 40ms、上限 55 秒', () =
   assert.equal(core.CFG_KEY, 'dsv_config_v1');
 });
 
+// 10. business 参数组装：dwa=wpgs 仅中文普通话开启，eos 可被 opts 覆盖
+await ok('buildBusinessParams：中文带 dwa=wpgs，英文不带，eos 数字兜底 3000', () => {
+  const zh = core.buildBusinessParams({ language: 'zh_cn', eos: 3000 });
+  assert.equal(zh.dwa, 'wpgs');
+  assert.equal(zh.domain, 'iat');
+  assert.equal(zh.accent, 'mandarin');
+  assert.equal(typeof zh.eos, 'number');
+  assert.equal(zh.eos, 3000);
+
+  const en = core.buildBusinessParams({ language: 'en_us' });
+  assert.ok(!Object.prototype.hasOwnProperty.call(en, 'dwa'), 'en_us 不得带 dwa');
+  assert.equal(en.domain, 'iat');
+
+  const opt = core.buildBusinessParams({ language: 'zh_cn', eos: 3000 }, { eos: 2000 });
+  assert.equal(opt.eos, 2000);
+
+  const def = core.buildBusinessParams({});
+  assert.equal(def.language, 'zh_cn');
+  assert.equal(def.dwa, 'wpgs');
+  assert.equal(def.eos, 3000);
+});
+
+// 11. 动态修正结果累加器：apd 追加 / rpl 按 rg 闭区间替换，sn 升序拼接
+await ok('createResultAccumulator：wpgs 动态修正状态机（apd/rpl/rg/无 sn 追加/reset/容错）', () => {
+  const acc = core.createResultAccumulator();
+  const msg = (sn, pgs, rg, text) => ({
+    result: { sn, pgs, rg, ws: [{ cw: [{ w: text }] }] },
+  });
+  let r = acc.apply(msg(1, 'apd', null, '你好'));
+  assert.equal(r.text, '你好');
+  assert.equal(r.piece, '你好');
+  assert.equal(r.changed, true);
+  r = acc.apply(msg(2, 'apd', null, '世界'));
+  assert.equal(r.text, '你好世界');
+  r = acc.apply(msg(3, 'rpl', [2, 2], '世界。'));
+  assert.equal(r.text, '你好世界。');
+  r = acc.apply(msg(4, 'rpl', [3, 3], '世界！'));
+  assert.equal(r.text, '你好世界！');
+  r = acc.apply(msg(5, 'rpl', [2, 5], '最终'));
+  assert.equal(r.text, '你好最终');
+
+  // 无 sn 的历史 / mock 数据按旧行为追加（fallback，排在 sn 片段之后）
+  const legacy = core.createResultAccumulator();
+  legacy.apply({ result: { ws: [{ cw: [{ w: '前置' }] }] } });
+  legacy.apply({ result: { ws: [{ cw: [{ w: '后置' }] }] } });
+  assert.equal(legacy.getText(), '前置后置');
+  legacy.apply(msg(1, 'apd', null, '片段'));
+  assert.equal(legacy.getText(), '片段前置后置');
+
+  // reset 清空全部片段
+  legacy.reset();
+  assert.equal(legacy.getText(), '');
+
+  // 异常入参不抛错
+  const bad = core.createResultAccumulator();
+  assert.doesNotThrow(() => bad.apply(null));
+  assert.doesNotThrow(() => bad.apply({}));
+  assert.doesNotThrow(() => bad.apply({ result: { sn: 0, ws: [{ cw: [{ w: 'x' }] }] } }));
+  assert.doesNotThrow(() => bad.apply({ result: { sn: -2, pgs: 'rpl', rg: [1, 2], ws: [] } }));
+  assert.doesNotThrow(() => bad.apply({ result: { sn: 3, pgs: 'rpl', rg: 'bad', ws: [] } }));
+});
+
+// 12. core.js 与油猴版 user.js 行为对齐（同名导出；user.js 侧由并行分支同步）
+await ok('core.js 与 user.js business 参数 / 累加器输出逐条一致', () => {
+  if (typeof us.buildBusinessParams !== 'function' || typeof us.createResultAccumulator !== 'function') {
+    console.log('SKIP  us 侧 buildBusinessParams / createResultAccumulator 待并行分支同步');
+    return;
+  }
+  assert.deepEqual(core.buildBusinessParams({ language: 'zh_cn' }), us.buildBusinessParams({ language: 'zh_cn' }));
+  assert.deepEqual(core.buildBusinessParams({ language: 'en_us' }), us.buildBusinessParams({ language: 'en_us' }));
+  const seq = [
+    { result: { sn: 1, pgs: 'apd', ws: [{ cw: [{ w: '你好' }] }] } },
+    { result: { sn: 2, pgs: 'apd', ws: [{ cw: [{ w: '世界' }] }] } },
+    { result: { sn: 3, pgs: 'rpl', rg: [2, 2], ws: [{ cw: [{ w: '世界。' }] }] } },
+    { result: { sn: 4, pgs: 'rpl', rg: [3, 3], ws: [{ cw: [{ w: '世界！' }] }] } },
+    { result: { sn: 5, pgs: 'rpl', rg: [2, 5], ws: [{ cw: [{ w: '最终' }] }] } },
+  ];
+  const a = core.createResultAccumulator();
+  const b = us.createResultAccumulator();
+  for (const m of seq) assert.equal(a.apply(m).text, b.apply(m).text);
+});
+
+// 13. 架构门禁：扩展端已迁移 AudioWorklet，无 ScriptProcessor / gain=0 sink
+await ok('架构门禁：offscreen 用 AudioWorkletNode，worklet 模块注册名/帧长符合契约', () => {
+  const offsrc = fs.readFileSync(path.join(here, '..', 'extension', 'offscreen.js'), 'utf8');
+  assert.ok(!offsrc.includes('createScriptProcessor'), 'offscreen 不得再出现 createScriptProcessor');
+  assert.ok(!offsrc.includes('this.sink'), '不得再保留 gain=0 sink');
+  assert.ok(!offsrc.includes('createGain'), '不得再创建 GainNode 驱动节点');
+  assert.ok(offsrc.includes('AudioWorkletNode'));
+  assert.ok(offsrc.includes('WORKLET_PROCESSOR'));
+  assert.ok(offsrc.includes('buildBusinessParams'), 'business 由 core 构建');
+  assert.ok(!offsrc.includes('wpgs'), 'dwa 取值由 core 常量提供');
+
+  assert.equal(core.WORKLET_PROCESSOR, 'dsv-pcm-capture');
+  assert.equal(core.WORKLET_CHUNK_FRAMES, 1024);
+  assert.equal(core.WORKLET_MODULE, 'shared/pcm-worklet.js');
+  const workletPath = path.join(here, '..', 'extension', 'shared', 'pcm-worklet.js');
+  assert.ok(fs.existsSync(workletPath));
+  const wsrc = fs.readFileSync(workletPath, 'utf8');
+  assert.ok(wsrc.includes('registerProcessor'));
+  assert.ok(wsrc.includes('dsv-pcm-capture'));
+
+  // user.js 侧门禁（待并行分支完成 AudioWorklet 迁移后自动生效）
+  const ussrc = fs.readFileSync(path.join(here, '..', 'deepseek-voice.user.js'), 'utf8');
+  if (ussrc.includes('AudioWorkletNode') || ussrc.includes('audioWorklet')) {
+    assert.ok(!ussrc.includes('createScriptProcessor'));
+    assert.ok(ussrc.includes('AudioWorklet'));
+  } else {
+    console.log('SKIP  user.js 尚未迁移 AudioWorklet，待并行分支完成');
+  }
+});
+
 // 选择器单一事实源（extension/shared/selectors.js）纯判定与 DOM 路径
 const selectors = require(path.join(here, '..', 'extension', 'shared', 'selectors.js'));
 

@@ -14,6 +14,22 @@
 // @noframes
 // ==/UserScript==
 
+/*
+ * Copyright 2027 Gideon Wang (gideonwj)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 (function () {
   'use strict';
 
@@ -168,6 +184,88 @@
     return s;
   }
 
+  /* ---------- 讯飞动态修正（dwa=wpgs）相关常量 ---------- */
+  const IAT_DWA = 'wpgs';
+  const WORKLET_PROCESSOR = 'dsv-pcm-capture';
+  const WORKLET_CHUNK_FRAMES = 1024;
+
+  /**
+   * 构造讯飞 business 参数（与扩展 shared/core.js 同契约，独立实现）。
+   * - language 缺省或 'zh_cn' 时携带 dwa='wpgs' 开启动态修正；'en_us' 不带 dwa。
+   * - eos 优先 opts.eos，否则 cfg.eos，缺省 3000。
+   * @param {object} cfg 配置（appId/apiKey/apiSecret/language/eos/endpoint）
+   * @param {object} [opts] { eos? }
+   */
+  function buildBusinessParams(cfg, opts) {
+    const c = cfg || {};
+    const o = opts || {};
+    const language = c.language || 'zh_cn';
+    const business = {
+      language,
+      domain: 'iat',
+      accent: 'mandarin',
+      eos: Number(o.eos != null ? o.eos : c.eos) || 3000,
+      ptt: 1,
+      rlang: 'zh-cn',
+      nunum: 1,
+    };
+    if (language === 'zh_cn') business.dwa = IAT_DWA;
+    return business;
+  }
+
+  /**
+   * 讯飞动态修正结果累加器（dwa=wpgs 模式，pgs=apd/rpl + rg 状态机）。
+   * 官方协议：result.sn 为正整数序号；pgs='apd'（或缺省）→ put(sn, text)；
+   * pgs='rpl' → 先按 rg=[start,end]（闭区间、1 基序号，容错仅 1 个值）删除对应序号片段，
+   * 再 put(sn, text)；输出按 sn 升序拼接。无有效 sn 的历史/mock 数据追加到 fallback（兼容）。
+   * apply 返回 { text, piece, changed }：changed 为 apply 前后完整文本是否变化；异常入参不抛错。
+   * @returns {{apply:function(data):{text:string,piece:string,changed:boolean}, getText:function():string, reset:function():void}}
+   */
+  function createResultAccumulator() {
+    const segs = new Map(); // sn -> text
+    let fallback = '';      // 无 sn 数据的追加缓冲
+
+    function currentText() {
+      const sns = Array.from(segs.keys()).sort((a, b) => a - b);
+      let s = '';
+      for (const k of sns) s += segs.get(k);
+      return s + fallback;
+    }
+
+    function apply(data) {
+      const prev = currentText();
+      let piece = '';
+      try { piece = extractWsText(data); } catch (e) { piece = ''; }
+      if (data && data.result) {
+        const res = data.result;
+        const sn = res.sn;
+        if (Number.isInteger(sn) && sn > 0) {
+          if (res.pgs === 'rpl' && Array.isArray(res.rg) && res.rg.length) {
+            const start = res.rg[0];
+            const end = res.rg.length > 1 ? res.rg[1] : res.rg[0];
+            if (Number.isInteger(start) && Number.isInteger(end)) {
+              for (let k = start; k <= end; k++) segs.delete(k);
+            }
+          }
+          segs.set(sn, piece);
+        } else {
+          fallback += piece;
+        }
+      } else {
+        fallback += piece;
+      }
+      const text = currentText();
+      return { text, piece, changed: text !== prev };
+    }
+
+    function reset() {
+      segs.clear();
+      fallback = '';
+    }
+
+    return { apply, getText: currentText, reset };
+  }
+
   /* Node 环境（单元测试）直接导出纯函数后退出，不执行任何浏览器代码 */
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) {
@@ -181,6 +279,11 @@
         resampleLinear,
         float32ToPcm16Bytes,
         extractWsText,
+        IAT_DWA,
+        WORKLET_PROCESSOR,
+        WORKLET_CHUNK_FRAMES,
+        buildBusinessParams,
+        createResultAccumulator,
       };
     }
     return;
@@ -197,6 +300,50 @@
   const MAX_RECORD_MS = 55000; // 讯飞单次会话上限 60 秒，留 5 秒余量
   const FRAME_BYTES = 1280;    // 40ms × 16000Hz × 16bit × 1ch
   const PUMP_MS = 40;
+
+  /**
+   * 内嵌 AudioWorklet 模块源码（与扩展 shared/pcm-worklet.js 同逻辑）。
+   * 处理器名 dsv-pcm-capture：按 processorOptions.chunkFrames 聚合第一声道 Float32，
+   * 满块 postMessage({type:'chunk', samples: buf.buffer, sampleRate}, [buf.buffer])；
+   * 不写 outputs，输出保持静音（不把麦克风回放到扬声器）；支持 {type:'stop'} 消息停止采集。
+   */
+  const PCM_WORKLET_SOURCE = `
+class DsvPcmCaptureProcessor extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    const opts = (options && options.processorOptions) || {};
+    this.chunkFrames = Number(opts.chunkFrames) > 0 ? Number(opts.chunkFrames) : ${WORKLET_CHUNK_FRAMES};
+    this.buf = new Float32Array(this.chunkFrames);
+    this.filled = 0;
+    this.stopped = false;
+    this.port.onmessage = (e) => {
+      if (e && e.data && e.data.type === 'stop') this.stopped = true;
+    };
+  }
+  process(inputs) {
+    if (this.stopped) return false;
+    const input = inputs[0];
+    if (!input || !input.length) return true;
+    const ch = input[0];
+    if (!ch) return true;
+    for (let i = 0; i < ch.length; i++) {
+      this.buf[this.filled] = ch[i];
+      this.filled++;
+      if (this.filled >= this.chunkFrames) {
+        const send = this.buf;
+        this.buf = new Float32Array(this.chunkFrames);
+        this.filled = 0;
+        this.port.postMessage(
+          { type: 'chunk', samples: send.buffer, sampleRate: sampleRate },
+          [send.buffer]
+        );
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
+`;
 
   /* =====================================================================
    * 视口与设备形态适配（内嵌自 extension/shared/layout.js 的纯函数工厂体，
@@ -465,8 +612,8 @@
       this.stream = null;
       this.ctx = null;
       this.source = null;
-      this.processor = null;
-      this.sink = null;
+      this.workletNode = null;
+      this.moduleUrl = null;
       this.chunks = [];
       this.queued = 0;
       this.sentFirst = false;
@@ -475,6 +622,7 @@
       this.finished = false;
       this.serverDone = false;
       this.text = '';
+      this.resultAcc = createResultAccumulator();
       this.framesSent = 0;
       this.bytesSent = 0;
       this.pumpTimer = 0;
@@ -496,7 +644,8 @@
           video: false,
         });
         if (this.finished) { this.teardownAudio(); return; }
-        this.setupAudio();
+        await this.setupAudio();
+        if (this.finished) { this.teardownAudio(); return; }
 
         const endpoint = this.cfg.endpoint || IAT_ENDPOINT;
         const url = await buildAuthUrl({ apiKey: this.cfg.apiKey, apiSecret: this.cfg.apiSecret, endpoint });
@@ -530,27 +679,47 @@
       return '启动语音识别失败：' + String(err);
     }
 
-    setupAudio() {
+    async setupAudio() {
       let ctx;
       try { ctx = new AudioContext({ sampleRate: 16000 }); }
       catch (e) { ctx = new AudioContext(); }
       this.ctx = ctx;
       if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
 
-      this.source = ctx.createMediaStreamSource(this.stream);
-      this.processor = ctx.createScriptProcessor(4096, 1, 1);
-      this.sink = ctx.createGain();
-      this.sink.gain.value = 0; // 只为了让 onaudioprocess 持续触发，不把麦克风回放到扬声器
+      if (!ctx.audioWorklet || typeof ctx.audioWorklet.addModule !== 'function') {
+        throw new Error('当前浏览器不支持 AudioWorklet（请升级到较新版本的 Edge / Chrome）');
+      }
+      const blob = new Blob([PCM_WORKLET_SOURCE], { type: 'application/javascript' });
+      const moduleUrl = URL.createObjectURL(blob);
+      this.moduleUrl = moduleUrl;
+      try {
+        await ctx.audioWorklet.addModule(moduleUrl);
+      } catch (e) {
+        try { URL.revokeObjectURL(moduleUrl); } catch (re) { /* ignore */ }
+        this.moduleUrl = null;
+        throw new Error('AudioWorklet 模块加载失败：' + (e && e.message ? e.message : String(e)));
+      }
+      try { URL.revokeObjectURL(moduleUrl); } catch (re) { /* ignore */ }
+      this.moduleUrl = null;
 
-      this.processor.onaudioprocess = (e) => {
+      this.source = ctx.createMediaStreamSource(this.stream);
+      this.workletNode = new AudioWorkletNode(ctx, WORKLET_PROCESSOR, {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        channelCount: 1,
+        channelCountMode: 'explicit',
+        processorOptions: { chunkFrames: WORKLET_CHUNK_FRAMES },
+      });
+      this.workletNode.port.onmessage = (ev) => {
         if (this.encoderDone || this.finished) return;
-        const f32 = e.inputBuffer.getChannelData(0);
+        const msg = ev && ev.data;
+        if (!msg || msg.type !== 'chunk') return;
+        const f32 = msg.samples ? new Float32Array(msg.samples) : new Float32Array(0);
         const pcm = float32ToPcm16Bytes(f32, ctx.sampleRate);
         if (pcm.length) { this.chunks.push(pcm); this.queued += pcm.length; }
       };
-      this.source.connect(this.processor);
-      this.processor.connect(this.sink);
-      this.sink.connect(ctx.destination);
+      this.source.connect(this.workletNode);
+      this.workletNode.connect(ctx.destination); // 静音输出：worklet 不写 outputs，不回放扬声器
 
       const track = this.stream.getAudioTracks()[0];
       if (track) {
@@ -637,17 +806,8 @@
         },
       };
       if (!this.sentFirst) {
-        const lang = this.cfg.language || 'zh_cn';
         payload.common = { app_id: this.cfg.appId };
-        payload.business = {
-          language: lang,
-          domain: 'iat',
-          accent: 'mandarin',
-          eos: Number(this.cfg.eos) || 3000,
-          ptt: 1,
-          rlang: 'zh-cn',
-          nunum: 1,
-        };
+        payload.business = buildBusinessParams(this.cfg);
       }
       this.ws.send(JSON.stringify(payload));
       this.framesSent++;
@@ -675,9 +835,9 @@
       const data = msg.data;
       if (!data) return;
 
-      const piece = extractWsText(data);
-      if (piece) {
-        this.text += piece;
+      const acc = this.resultAcc.apply(data);
+      if (acc.changed) {
+        this.text = acc.text;
         if (this.h.onPartial) this.h.onPartial(this.text);
       }
       if (data.status === 2) {
@@ -747,14 +907,20 @@
     }
 
     teardownAudio() {
-      try { if (this.processor) { this.processor.onaudioprocess = null; this.processor.disconnect(); } } catch (e) { /* ignore */ }
+      try {
+        if (this.workletNode) {
+          try { this.workletNode.port.postMessage({ type: 'stop' }); } catch (e) { /* ignore */ }
+          this.workletNode.port.onmessage = null;
+          this.workletNode.disconnect();
+        }
+      } catch (e) { /* ignore */ }
       try { if (this.source) this.source.disconnect(); } catch (e) { /* ignore */ }
-      try { if (this.sink) this.sink.disconnect(); } catch (e) { /* ignore */ }
+      try { if (this.moduleUrl) URL.revokeObjectURL(this.moduleUrl); } catch (e) { /* ignore */ }
       try { if (this.stream) this.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
       try { if (this.ctx && this.ctx.state !== 'closed') this.ctx.close().catch(() => {}); } catch (e) { /* ignore */ }
-      this.processor = null;
+      this.workletNode = null;
       this.source = null;
-      this.sink = null;
+      this.moduleUrl = null;
       this.stream = null;
       this.ctx = null;
     }
@@ -834,11 +1000,7 @@
       ws.onopen = () => {
         opened = true;
         try {
-          const lang = cfg.language || 'zh_cn';
-          const business = {
-            language: lang, domain: 'iat', accent: 'mandarin',
-            eos: 2000, ptt: 1, rlang: 'zh-cn', nunum: 1,
-          };
+          const business = buildBusinessParams(cfg, { eos: 2000 });
           ws.send(JSON.stringify({
             common: { app_id: cfg.appId },
             business,
@@ -1041,6 +1203,10 @@
     .field input, .field select { width: 100%; height: 33px; border: 1px solid #3d4045; border-radius: 8px; padding: 0 9px; font-size: 13px; color: #f3f4f6; background: #2a2c2f; outline: none; }
     .field input::placeholder { color: #6b7078; }
     .field input:focus, .field select:focus { border-color: #4d6bfe; box-shadow: 0 0 0 2px rgba(77, 107, 254, .22); }
+    .input-wrap { display: flex; align-items: center; gap: 8px; }
+    .input-wrap input { flex: 1; min-width: 0; width: auto; }
+    .pw-toggle { flex: none; height: 26px; padding: 0 10px; border: 1px solid #3d4045; border-radius: 7px; background: #2a2c2f; color: #9ca3af; font-size: 12px; cursor: pointer; outline: none; }
+    .pw-toggle:hover { background: rgba(255, 255, 255, .09); color: #e5e7eb; }
     .row { display: flex; gap: 8px; }
     .row .half { flex: 1; min-width: 0; }
     .check { display: flex; align-items: center; gap: 6px; margin: 4px 0 9px; color: #cbd5e1; cursor: pointer; }
@@ -1098,6 +1264,7 @@
       .capsule { height: 56px; }
       .perm-btn { height: 32px; border-radius: 16px; padding: 0 14px; font-size: 13px; }
       .field input, .field select { height: 42px; font-size: 16px; }
+      .pw-toggle { height: 42px; font-size: 13px; }
       .field > span { font-size: 13px; }
       .check { font-size: 14px; }
       .check input { width: 18px; height: 18px; }
@@ -1125,9 +1292,9 @@
     <div class="stack" id="stack">
       <div class="panel" id="panel" hidden>
         <div class="panel-title"><span>讯飞语音输入 · 设置</span><small>v${VERSION}</small></div>
-        <label class="field"><span>AppID</span><input id="in-appid" type="text" autocomplete="off" spellcheck="false" placeholder="讯飞控制台 → 应用管理"></label>
-        <label class="field"><span>APIKey</span><input id="in-apikey" type="text" autocomplete="off" spellcheck="false" placeholder="32 位字符串"></label>
-        <label class="field"><span>APISecret</span><input id="in-apisecret" type="text" autocomplete="off" spellcheck="false" placeholder="32 位字符串"></label>
+        <label class="field"><span>AppID</span><div class="input-wrap"><input id="in-appid" type="password" autocomplete="off" spellcheck="false" placeholder="讯飞控制台 → 应用管理"><button id="pw-appid" type="button" class="pw-toggle" data-for="in-appid" aria-label="显示或隐藏">显示</button></div></label>
+        <label class="field"><span>APIKey</span><div class="input-wrap"><input id="in-apikey" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串"><button id="pw-apikey" type="button" class="pw-toggle" data-for="in-apikey" aria-label="显示或隐藏">显示</button></div></label>
+        <label class="field"><span>APISecret</span><div class="input-wrap"><input id="in-apisecret" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串"><button id="pw-apisecret" type="button" class="pw-toggle" data-for="in-apisecret" aria-label="显示或隐藏">显示</button></div></label>
         <div class="row">
           <label class="field half"><span>识别语言</span><select id="in-lang"><option value="zh_cn">中文普通话</option><option value="en_us">英文</option></select></label>
           <label class="field half"><span>静音自动结束</span><select id="in-eos"><option value="1500">1.5 秒</option><option value="2000">2 秒</option><option value="3000">3 秒</option><option value="5000">5 秒</option></select></label>
@@ -1181,6 +1348,9 @@
   const inAppId = $('in-appid');
   const inApiKey = $('in-apikey');
   const inApiSecret = $('in-apisecret');
+  const pwAppId = $('pw-appid');
+  const pwApiKey = $('pw-apikey');
+  const pwApiSecret = $('pw-apisecret');
   const inLang = $('in-lang');
   const inEos = $('in-eos');
   const inAutoSend = $('in-autosend');
@@ -1445,11 +1615,45 @@
     inAutoSend.checked = !!config.autoSend;
     testResult.hidden = true;
     testResult.className = 'test-result';
+    resetPwFields();
     if (focusFirst) setTimeout(() => { try { inAppId.focus(); } catch (e) { /* ignore */ } }, 30);
   }
 
+  const PW_PAIRS = [
+    [inAppId, pwAppId],
+    [inApiKey, pwApiKey],
+    [inApiSecret, pwApiSecret],
+  ];
+
+  function resetPwFields() {
+    for (const [input, btn] of PW_PAIRS) {
+      try {
+        input.type = 'password';
+        btn.textContent = '显示';
+        btn.setAttribute('aria-label', '显示或隐藏');
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  function bindPwToggle(btn, input) {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      try {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? '隐藏' : '显示';
+        btn.setAttribute('aria-label', show ? '隐藏密钥' : '显示密钥');
+      } catch (err) { /* ignore */ }
+    });
+  }
+
+  bindPwToggle(pwAppId, inAppId);
+  bindPwToggle(pwApiKey, inApiKey);
+  bindPwToggle(pwApiSecret, inApiSecret);
+
   function closeSettings() {
     panel.hidden = true;
+    resetPwFields();
   }
 
   function readPanelConfig() {
@@ -1825,22 +2029,130 @@
   } catch (e) { /* ignore */ }
 
   /* =====================================================================
-   * 挂载 & 防止被 DeepSeek 路由重渲染移除
+   * 挂载 & 防止被 DeepSeek 路由重渲染移除：低频兜底 + 三类 observer + rAF 合并
    * ===================================================================== */
   document.documentElement.appendChild(host);
   ensureMicMounted();
   updateAnchor();
-  setInterval(() => { ensureMicMounted(); updateAnchor(); }, 800);
 
-  let remountTimer = 0;
-  try {
-    const mo = new MutationObserver(() => {
-      if (micPlacement === 'inline' && !inlineBtn.isConnected && !remountTimer) {
-        remountTimer = setTimeout(() => { remountTimer = 0; ensureMicMounted(); }, 120);
+  /* ---------- 刷新调度：rAF 合并，避免每次 mutation / 事件同步强制布局 ---------- */
+  let refreshRaf = 0;
+  function scheduleRefresh() {
+    if (refreshRaf) return;
+    const run = () => {
+      refreshRaf = 0;
+      ensureMicMounted();
+      updateAnchor();
+    };
+    if (typeof requestAnimationFrame === 'function') refreshRaf = requestAnimationFrame(run);
+    else refreshRaf = setTimeout(run, 16);
+  }
+
+  /* ---------- 低频兜底：5s 一次；页面隐藏时暂停，回到可见后补一次 ---------- */
+  let pollTimer = 0;
+  let pageVisible = document.visibilityState !== 'hidden';
+  function pollTick() {
+    if (!pageVisible) return;
+    scheduleRefresh();
+  }
+  function armPoll() {
+    if (!pollTimer) pollTimer = setInterval(pollTick, 5000);
+  }
+  function disarmPoll() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = 0; }
+  }
+  document.addEventListener('visibilitychange', () => {
+    pageVisible = document.visibilityState !== 'hidden';
+    if (pageVisible) scheduleRefresh();
+  });
+
+  /* ---------- 输入框元素级 ResizeObserver + IntersectionObserver ---------- */
+  let inputRO = null;
+  let inputIO = null;
+  let observedInput = null;
+  let inputInView = true;
+  function rebindInputObservers() {
+    const ta = findEditable();
+    if (ta === observedInput && ta && ta.isConnected) return;
+    if (inputRO) { try { inputRO.disconnect(); } catch (e) { /* ignore */ } inputRO = null; }
+    if (inputIO) { try { inputIO.disconnect(); } catch (e) { /* ignore */ } inputIO = null; }
+    observedInput = ta;
+    inputInView = true;
+    if (!ta) return;
+    try {
+      if (typeof ResizeObserver !== 'undefined') {
+        inputRO = new ResizeObserver(() => scheduleRefresh());
+        inputRO.observe(ta);
       }
-    });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
-  } catch (e) { /* ignore */ }
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof IntersectionObserver !== 'undefined') {
+        inputIO = new IntersectionObserver((entries) => {
+          for (const en of entries) inputInView = en.isIntersecting;
+          scheduleRefresh();
+        });
+        inputIO.observe(ta);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- MutationObserver：SPA 重挂载 / 输入框替换 / 内嵌麦克风被移除，120ms 防抖 ---------- */
+  let mo = null;
+  let moDebounce = 0;
+  function onMutation() {
+    if (moDebounce) return;
+    moDebounce = setTimeout(() => {
+      moDebounce = 0;
+      if (!pageVisible) return;
+      ensureMicMounted();
+      rebindInputObservers();
+      scheduleRefresh();
+    }, 120);
+  }
+  function armMutationObserver() {
+    if (mo) return;
+    try {
+      mo = new MutationObserver(onMutation);
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) { mo = null; }
+  }
+  function disarmMutationObserver() {
+    if (mo) { try { mo.disconnect(); } catch (e) { /* ignore */ } mo = null; }
+    if (moDebounce) { clearTimeout(moDebounce); moDebounce = 0; }
+  }
+
+  function armRefresh() {
+    armPoll();
+    armMutationObserver();
+    rebindInputObservers();
+  }
+  function teardownRefresh() {
+    disarmPoll();
+    disarmMutationObserver();
+    if (inputRO) { try { inputRO.disconnect(); } catch (e) { /* ignore */ } inputRO = null; }
+    if (inputIO) { try { inputIO.disconnect(); } catch (e) { /* ignore */ } inputIO = null; }
+    observedInput = null;
+    if (refreshRaf) {
+      try { if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(refreshRaf); } catch (e) { /* ignore */ }
+      clearTimeout(refreshRaf);
+      refreshRaf = 0;
+    }
+  }
+
+  armRefresh();
+
+  /* pagehide：清理定时器与观察器；bfcache 恢复（pageshow persisted）时重新武装 */
+  window.addEventListener('pagehide', () => {
+    teardownRefresh();
+    if (ui.session) ui.session.cancel();
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e && e.persisted) {
+      teardownRefresh();
+      armRefresh();
+      scheduleRefresh();
+    }
+  });
 
   try {
     if (typeof GM_registerMenuCommand === 'function') {

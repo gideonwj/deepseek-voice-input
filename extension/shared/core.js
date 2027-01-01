@@ -1,3 +1,17 @@
+/*
+ * Copyright 2027 Gideon Wang (gideonwj)
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 /* =====================================================================
  * DeepSeek 语音输入 · 扩展共享纯逻辑（与 DOM / 浏览器 API 无关）
  * 同时供：background service worker、offscreen 文档、content script、options 页
@@ -23,6 +37,10 @@
   const MAX_RECORD_MS = 55000; // 讯飞单次会话上限 60 秒，留 5 秒余量
   const FRAME_BYTES = 1280;    // 40ms × 16000Hz × 16bit × 1ch
   const PUMP_MS = 40;
+  const IAT_DWA = 'wpgs';       // 动态修正开关取值（仅中文普通话支持）
+  const WORKLET_PROCESSOR = 'dsv-pcm-capture'; // AudioWorkletProcessor 注册名
+  const WORKLET_CHUNK_FRAMES = 1024; // 16k 下 64ms 一块
+  const WORKLET_MODULE = 'shared/pcm-worklet.js';
 
   /**
    * 讯飞「语音听写（流式版）」WebAPI 官方错误码表（逐条照录官方原文，不改写）。
@@ -203,6 +221,83 @@
     return s;
   }
 
+  /**
+   * 组装讯飞听写 business 业务参数。
+   * dwa=wpgs（流式动态修正）仅中文普通话支持；language 缺省或为 zh_cn 时才追加，
+   * en_us 等其它语言不得带 dwa。eos 优先取 opts.eos，其次 cfg.eos，兜底 3000ms。
+   */
+  function buildBusinessParams(cfg, opts) {
+    cfg = cfg || {};
+    opts = opts || {};
+    const language = cfg.language || 'zh_cn';
+    const business = {
+      language,
+      domain: 'iat',
+      accent: 'mandarin',
+      eos: Number(opts.eos != null ? opts.eos : cfg.eos) || 3000,
+      ptt: 1,
+      rlang: 'zh-cn',
+      nunum: 1,
+    };
+    if (language === 'zh_cn') business.dwa = IAT_DWA;
+    return business;
+  }
+
+  /**
+   * 动态修正（dwa=wpgs）结果累加器。
+   * 官方协议（《语音听写（流式版）WebAPI》）：
+   *  - result.sn 为正整数序号；pgs='apd'（或缺省）→ put(sn, text)；
+   *  - pgs='rpl' → 先按 rg=[start,end]（闭区间、1 基序号，容错仅 1 个值）删除对应序号片段，
+   *    再 put(sn, text)；输出按 sn 升序拼接。
+   * 无 sn 的历史 / mock 数据按旧行为追加（fallback），保证兼容。
+   * apply 返回 { text, piece, changed }：changed 为 apply 前后完整文本是否变化。
+   */
+  function createResultAccumulator() {
+    const segs = new Map(); // sn -> text
+    let fallback = '';      // 无 sn 数据的追加缓冲
+
+    function currentText() {
+      const sns = [...segs.keys()].sort((a, b) => a - b);
+      let s = '';
+      for (const k of sns) s += segs.get(k);
+      return s + fallback;
+    }
+
+    function apply(data) {
+      const prev = currentText();
+      const piece = extractWsText(data);
+      if (data && data.result) {
+        const res = data.result;
+        const sn = res.sn;
+        if (Number.isInteger(sn) && sn > 0) {
+          if (res.pgs === 'rpl' && Array.isArray(res.rg) && res.rg.length) {
+            const start = res.rg[0];
+            const end = res.rg.length > 1 ? res.rg[1] : res.rg[0];
+            if (Number.isInteger(start) && Number.isInteger(end)) {
+              for (let k = start; k <= end; k++) segs.delete(k);
+            }
+          }
+          segs.set(sn, piece);
+        } else {
+          fallback += piece;
+        }
+      } else {
+        fallback += piece;
+      }
+      const text = currentText();
+      return { text, piece, changed: text !== prev };
+    }
+
+    return {
+      apply,
+      getText: currentText,
+      reset() {
+        segs.clear();
+        fallback = '';
+      },
+    };
+  }
+
   const DEFAULT_CONFIG = {
     appId: '',
     apiKey: '',
@@ -227,6 +322,10 @@
     MAX_RECORD_MS,
     FRAME_BYTES,
     PUMP_MS,
+    IAT_DWA,
+    WORKLET_PROCESSOR,
+    WORKLET_CHUNK_FRAMES,
+    WORKLET_MODULE,
     ERROR_TEXT,
     describeError,
     micErrorCode,
@@ -237,6 +336,8 @@
     resampleLinear,
     float32ToPcm16Bytes,
     extractWsText,
+    buildBusinessParams,
+    createResultAccumulator,
     DEFAULT_CONFIG,
     configReady,
   };

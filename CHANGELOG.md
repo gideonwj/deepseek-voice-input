@@ -29,7 +29,20 @@
 
 ### 验证
 
-- `node 测试/unit-test.mjs`（6/6）、`node 测试/ext-unit-test.mjs`（31/31）、`node 测试/e2e-test.mjs`（29/29）、`node 测试/ext-e2e-test.mjs`（76/76）、`node 测试/ext-responsive-test.mjs`（58/58）、`node 测试/verify-pack.mjs` 全部通过（2027-01-02）。
+- 2027-01-02 审查修订后复核（Windows 无头 Edge）：`node 测试/unit-test.mjs`（11/11）、`node 测试/ext-unit-test.mjs`（35/35）、`node 测试/e2e-test.mjs`（34/34）、`node 测试/ext-e2e-test.mjs`（81/81）、`node 测试/ext-responsive-test.mjs`（58/58）、`node 测试/verify-pack.mjs` 全部通过；`dist/deepseek-voice-input-v2.1.0.zip` 已重新打包（含 `shared/pcm-worklet.js` 与根目录三份许可文件）并通过 SHA256 校验。
+- 2027-01-02 审查修订后复核（Linux 云主机，Node 22.24 + Chromium 146.0.7680.31，不依赖 PowerShell/Edge）：`unit-test.mjs`（11/11）、`ext-unit-test.mjs`（35/35）、`e2e-test.mjs`（34/34）、`ext-e2e-test.mjs`（81/81）、`ext-responsive-test.mjs`（58/58）、`verify-pack.mjs` 全部通过，`ext-screenshot.mjs` 与 `screenshot.mjs` 可正常生成 1280×800 截图。真实页面核验：Chromium 可打开 `https://chat.deepseek.com/` 并跳转到 `/sign_in` 登录页，内容脚本输出 `[DeepSeek语音] v2.1.0 已加载` 并挂载 `#dsv-root`；因未登录、页面无聊天输入框，内嵌麦克风未挂载，未在云主机进行真实账号识别（待本机登录态真机复测）。
+
+### 2027-01-02 审查修订
+
+> 同一版本号 `2.1.0` 下的审查后修订，未发新版本；以下条目对应本次代码 / 文档审查发现的问题。
+
+- **讯飞动态修正**：中文（zh_cn）听写首帧 `business` 按官方协议携带 `dwa:"wpgs"`，按返回的 `pgs`（apd/rpl）与 `rg` 闭区间做替换 / 回填，最终文本以服务端动态修正为准；英文（en_us）不携带该参数；错误码仍照录官方 34 码。
+- **音频采集改为 AudioWorklet**：弃用已废弃的 `ScriptProcessorNode` + `gain=0` 静音 hack，改用 AudioWorklet 处理器 `dsv-pcm-capture`；两端统一下采样帧长 1024 帧（16 kHz 下 64 ms），40 ms（1280 B）分帧 / 发送不变，输出保持静音、不回放。
+- **密钥存储披露与输入框**：扩展存 `chrome.storage.local`、油猴优先 `GM_setValue`（`localStorage` 兜底），均为明文 JSON、未加密、未接系统钥匙串；README / PRIVACY（中英文）补充明文风险、可读主体与使用建议；三端设置面板三项密钥默认 `password` 输入，带「显示 / 隐藏」切换，关闭 / 保存后重置为隐藏。
+- **界面刷新监听优化**：主刷新从每秒 `setInterval` 改为 `MutationObserver` + `ResizeObserver` + `IntersectionObserver` + `requestAnimationFrame` 合并，保留 5 秒低频兜底；页面隐藏暂停、恢复可见刷新，SPA 重挂载与内嵌按钮重挂保持有效。
+- **跨平台测试与 CI**：E2E / 截图脚本改为跨平台（Windows / macOS / Linux），环境变量 `DSV_BROWSER` 可指定 Chromium / Chrome for Testing / Chrome / Edge；新增 GitHub Actions CI（`.github/workflows/ci.yml`）在 ubuntu 运行全量测试。`verify-pack.mjs` 比对发行包内文本文件时忽略 CRLF/LF 行尾差异（二进制文件仍逐字节比对），E2E 的音频时长断言改为先等待 mock 讯飞实际收到 >0.5 秒 PCM 再点「完成」，避免 Windows 打包 / Linux 检出或慢机下的时序抖动。
+- **许可落地**：`extension/**`、测试脚本、油猴脚本源文件顶部加 Apache-2.0 许可头；`dist/deepseek-voice-input-v2.1.0.zip` 根目录纳入 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`，由 `verify-pack.mjs` 校验。
+- **文档勘误**：油猴 E2E 加载脚本更正为 `deepseek-voice.user.js`（原误写 `ui-tail.js`）；许可清单删除不存在的 `docs/**`；NOTICE 历史包表述更正（旧包未内嵌许可文本）；目录结构补齐 `测试/browser-utils.mjs`、`.github/workflows/ci.yml`、`extension/shared/pcm-worklet.js` 等实际文件。
 
 ## [2.0.0]（油猴脚本） - 2027-01-01
 

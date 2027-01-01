@@ -9,7 +9,7 @@
 | 范围 | 文件 / 目录 | 许可 | 全文 / 链接 |
 | --- | --- | --- | --- |
 | **代码** | `extension/**`（含 `extension/icons/**` 图标）、`deepseek-voice.user.js`、`测试/**` 下的 `.js` / `.mjs` / `.ps1` 及测试页面 `.html` | **Apache License 2.0**（SPDX：`Apache-2.0`） | [LICENSE](LICENSE) |
-| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`发布资料/**`、`docs/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **CC BY 4.0**（SPDX：`CC-BY-4.0`） | [LICENSE-DOCS.md](LICENSE-DOCS.md) |
+| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`发布资料/**`（含 Edge 上架资料、提审清单与真实截图拍摄清单）、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **CC BY 4.0**（SPDX：`CC-BY-4.0`） | [LICENSE-DOCS.md](LICENSE-DOCS.md) |
 | **第三方商标 / 服务** | DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey 等名称、商标及相关服务 | 归各自权利人所有（见 §三） | 各权利人条款 |
 | **测试依赖** | `测试/` 目录使用的 `ws`（npm 包） | MIT | 见 `测试/node_modules/ws/LICENSE`；仅开发测试用，不进入扩展运行包 |
 
@@ -17,7 +17,7 @@
 
 ### 2.1 代码（Apache License 2.0）
 
-1. 允许商用、修改、再分发与闭源集成；须**保留版权声明、许可文本与 NOTICE 中的相关声明**，并在修改过的文件中**注明已作修改**；
+1. 允许商用、修改、再分发与闭源集成；源码文件顶部保留 Apache-2.0 许可头与版权行，须**保留版权声明、许可文本与 NOTICE 中的相关声明**，并在修改过的文件中**注明已作修改**；
 2. 贡献者授予明确的专利权许可；若就本项目提起专利诉讼，相应专利许可终止；
 3. 按「现状」提供，不附带任何明示或默示担保（见 LICENSE 第 7、8 节）；
 4. 不再附带旧版 CC 许可中的非商业限制或相同方式共享要求，也不再需要另行取得商业使用授权。
@@ -39,7 +39,7 @@ DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google
 
 ## 四、历史构建包
 
-`dist/` 下的 `deepseek-voice-input-v1.0.0.zip`、`deepseek-voice-input-v1.1.0.zip` 为分层许可生效前构建的历史二进制发布包，其内嵌的 LICENSE / NOTICE 为当时版本；自本文件生效后产出的新发布包——包括当前统一版本发布包 **`deepseek-voice-input-v2.1.0.zip`**（扩展与油猴脚本统一版本号 v2.1.0，2027-01-02）——按「代码 Apache-2.0 + 文档与预览素材 CC BY 4.0」的当前分层许可发布；许可全文与署名要求见仓库根目录 `LICENSE`、`LICENSE-DOCS.md` 与本文件。
+`dist/` 下的 `deepseek-voice-input-v1.0.0.zip`、`deepseek-voice-input-v1.1.0.zip` 为分层许可生效前构建的历史二进制发布包：旧包按当时的打包方式构建，**未按现行分层许可打包，包内不含 `LICENSE` / `LICENSE-DOCS.md` / `NOTICE.md` 等许可文本文件**，亦不声称旧包内嵌了当时版本的许可文本。当前统一版本发布包 **`deepseek-voice-input-v2.1.0.zip`**（扩展与油猴脚本统一版本号 v2.1.0，2027-01-02）按「代码 Apache-2.0 + 文档与预览素材 CC BY 4.0」的现行分层许可发布；其 zip 根目录除 `manifest.json` 与运行文件外，明确纳入 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md` 三个许可文件（由 `测试/verify-pack.mjs` 校验），许可全文与署名要求见仓库根目录对应文件。
 
 ## 五、关于 GitHub 许可识别
 

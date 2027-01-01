@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 测试/package-lock.json
+
+      - name: Install test dependencies
+        run: npm ci --prefix 测试
+
+      - name: Setup Chrome for Testing
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Userscript unit tests
+        run: npm --prefix 测试 run test:unit
+        timeout-minutes: 3
+
+      - name: Extension unit tests
+        run: npm --prefix 测试 run test:ext-unit
+        timeout-minutes: 3
+
+      - name: Pack consistency checks
+        run: npm --prefix 测试 run test:pack
+        timeout-minutes: 3
+
+      - name: Userscript E2E
+        run: npm --prefix 测试 run test:e2e:user
+        timeout-minutes: 10
+        env:
+          DSV_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
+          DSV_NO_SANDBOX: '1'
+
+      - name: Extension E2E
+        run: npm --prefix 测试 run test:e2e:ext
+        timeout-minutes: 10
+        env:
+          DSV_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
+          DSV_NO_SANDBOX: '1'
+
+      - name: Responsive matrix E2E
+        run: npm --prefix 测试 run test:responsive
+        timeout-minutes: 10
+        env:
+          DSV_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
+          DSV_NO_SANDBOX: '1'
+
+      - name: Extension screenshots
+        run: npm --prefix 测试 run test:screenshot
+        timeout-minutes: 10
+        env:
+          DSV_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
+          DSV_NO_SANDBOX: '1'

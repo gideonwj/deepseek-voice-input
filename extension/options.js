@@ -1,3 +1,18 @@
+/*
+ * Copyright 2027 Gideon Wang (gideonwj)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 /* =====================================================================
  * options 设置页：读写 chrome.storage.local（键名 dsv_config_v1），
  * 测试连接经 background → offscreen 文档完成。密钥不写日志、不回显到页面之外。
@@ -133,6 +148,7 @@ function fillForm() {
   inLang.value = config.language || 'zh_cn';
   inEos.value = String(config.eos || 3000);
   inAutoSend.checked = !!config.autoSend;
+  resetSecretToggles();
 }
 
 function readForm() {
@@ -148,12 +164,23 @@ function readForm() {
 }
 
 // 密码显示 / 隐藏切换
+function resetSecretToggles() {
+  document.querySelectorAll('.toggle').forEach((btn) => {
+    const input = $(btn.dataset.for);
+    if (!input) return;
+    input.type = 'password';
+    btn.textContent = '显示';
+    btn.setAttribute('aria-label', '显示或隐藏');
+  });
+}
+
 document.querySelectorAll('.toggle').forEach((btn) => {
   btn.addEventListener('click', () => {
     const input = $(btn.dataset.for);
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     btn.textContent = show ? '隐藏' : '显示';
+    btn.setAttribute('aria-label', show ? '隐藏' : '显示');
   });
 });
 
@@ -169,6 +196,7 @@ btnSave.addEventListener('click', async () => {
   try {
     await chrome.storage.local.set({ [DSV.CFG_KEY]: draft });
     config = Object.assign({}, draft);
+    resetSecretToggles();
     saveTip.hidden = false;
     saveTip.textContent = '设置已保存，回到 DeepSeek 页面即可直接使用麦克风（已打开的页面会即时生效，无需刷新）。';
     testResult.hidden = true;

@@ -5,9 +5,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
+import { findBrowserPath, killBrowser, extraBrowserArgs, spawnOpts } from './browser-utils.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const extSrcDir = path.join(here, '..', 'extension');
@@ -20,19 +21,7 @@ function record(name, ok, detail) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  >>> ' + detail : ''}`);
 }
 
-/* ------------------------ 跨平台浏览器发现 ------------------------ */
-function findBrowserPath() {
-  if (process.env.DSV_BROWSER && fs.existsSync(process.env.DSV_BROWSER)) return process.env.DSV_BROWSER;
-  if (process.platform === 'win32') {
-    return ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe']
-      .find((p) => fs.existsSync(p)) || null;
-  }
-  for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable']) {
-    const probe = spawnSync('which', [name], { stdio: ['ignore', 'pipe', 'ignore'] });
-    if (probe.status === 0) return probe.stdout.toString().trim();
-  }
-  return null;
-}
+/* ------------------------ 跨平台浏览器发现（共用 browser-utils.mjs） ------------------------ */
 
 /* ------------------------ 本地静态服务 ------------------------ */
 const server = http.createServer((req, res) => {
@@ -89,7 +78,6 @@ class Driver {
     const args = [
       '--headless=new',
       '--disable-gpu',
-      '--no-sandbox',
       '--no-first-run',
       '--no-default-browser-check',
       '--use-fake-device-for-media-stream',
@@ -99,9 +87,10 @@ class Driver {
       `--disable-extensions-except=${this.buildDir}`,
       `--remote-debugging-port=${dbgPort}`,
       `--user-data-dir=${this.profileDir}`,
+      ...extraBrowserArgs(),
       'about:blank',
     ];
-    this.browser = spawn(browserPath, args, { stdio: 'ignore' });
+    this.browser = spawn(browserPath, args, spawnOpts());
 
     // 30 秒内必须能连上 CDP
     const t0 = Date.now();
@@ -211,6 +200,7 @@ class Driver {
 
   kill() {
     try { this.conn && this.conn.cdp.close(); } catch (e) { /* ignore */ }
+    killBrowser(this.browser);
   }
 }
 

@@ -116,6 +116,19 @@ for (const raw of (block ? block[1] : '').split(/\r?\n/)) {
   if (line) whitelist.add(line);
 }
 
+// ---- 3b. ext-pack.ps1 根目录许可文件清单（与 manifest.json 并列打进 zip 根目录） ----
+const licBlock = packPs1.match(/\$rootLicenseFiles\s*=\s*@\(([\s\S]*?)\)/m);
+if (!licBlock) bad('ext-pack.ps1 里找不到 $rootLicenseFiles 许可文件清单');
+const rootLicenseFiles = new Set();
+const licQuoteRe = /'[^']*'|"[^"]*"/g;
+let licM;
+while ((licM = licQuoteRe.exec(licBlock ? licBlock[1] : '')) !== null) {
+  rootLicenseFiles.add(licM[0].slice(1, -1).replace(/\\/g, '/').trim());
+}
+for (const rel of rootLicenseFiles) {
+  if (!fs.existsSync(path.join(root, rel))) bad(`根目录许可文件不存在：${rel}`);
+}
+
 // ---- 4. 三方一致性 ----
 for (const rel of referenced) {
   if (!fs.existsSync(path.join(extDir, rel))) { bad(`manifest/HTML 引用了不存在的文件：${rel}`); continue; }
@@ -202,9 +215,10 @@ if (!licDocs) bad('缺少 LICENSE-DOCS.md（CC BY 4.0 范围声明）');
 else {
   if (!/Creative Commons Attribution 4\.0 International|CC BY 4\.0/.test(licDocs)) bad('LICENSE-DOCS.md 未声明 CC BY 4.0');
   if (!/creativecommons\.org\/licenses\/by\/4\.0/.test(licDocs)) bad('LICENSE-DOCS.md 缺少 CC BY 4.0 官方链接');
-  for (const s of ['extension/**', 'deepseek-voice.user.js', '测试/**', '预览/**', '发布资料/**']) {
+  for (const s of ['extension/**', 'deepseek-voice.user.js', '测试/**', '预览/**', '发布资料/**', 'NOTICE.md']) {
     if (!licDocs.includes(s)) bad(`LICENSE-DOCS.md 范围清单不完整（缺少「${s}」）`);
   }
+  if (/docs\/\*\*/.test(licDocs)) bad('LICENSE-DOCS.md 范围清单仍含已删除的 docs/** 目录');
   if (new RegExp('Non' + 'Commercial').test(licDocs)) bad('LICENSE-DOCS.md 不应包含非商业限制');
 }
 if (!notice) bad('缺少 NOTICE.md');
@@ -431,8 +445,8 @@ try {
   } else {
     const zipBuf = fs.readFileSync(zipPath);
     const entries = readZipEntries(zipBuf);
-    const expectedEntries = new Set([...whitelist, 'manifest.json']);
-    for (const e of expectedEntries) if (!entries.has(e)) bad(`发行包缺少白名单文件：${e}`);
+    const expectedEntries = new Set([...whitelist, 'manifest.json', ...rootLicenseFiles]);
+    for (const e of expectedEntries) if (!entries.has(e)) bad(`发行包缺少白名单/许可文件：${e}`);
     for (const e of entries.keys()) if (!expectedEntries.has(e)) bad(`发行包包含非白名单文件：${e}`);
     const zipManifest = JSON.parse(entries.get('manifest.json').toString('utf8'));
     if (zipManifest.version !== EXPECTED_VERSION) bad(`发行包内 manifest.json 版本为 ${zipManifest.version}，期望 ${EXPECTED_VERSION}`);
@@ -440,14 +454,36 @@ try {
     const zipCoreText = zipCore ? zipCore.toString('utf8') : '';
     const mZipCore = zipCoreText.match(/^\s*(?:const|let|var)\s+VERSION\s*=\s*['"]([^'"]+)['"]\s*;/m);
     if (!mZipCore || mZipCore[1] !== EXPECTED_VERSION) bad(`发行包内 shared/core.js 版本为 ${mZipCore ? mZipCore[1] : '(缺失)'}，期望 ${EXPECTED_VERSION}`);
-    // 与磁盘源文件逐字节一致（防止改了源码没重打包）
+    // 与磁盘源文件比对（防止改了源码没重打包）：二进制文件逐字节比对；
+    // 文本文件允许 CRLF/LF 行尾差异（Windows 打包、Linux CI 检出时行尾可能不同）
+    const isTextEntry = (rel) => /[.](?:js|mjs|html|css|json|md|txt)$/i.test(rel) || /^(?:LICENSE|NOTICE)(?:[.]md)?$/.test(rel);
+    const sameContent = (rel, diskBuf, packedBuf) => {
+      if (diskBuf.equals(packedBuf)) return true;
+      if (!isTextEntry(rel)) return false;
+      const norm = (b) => b.toString('utf8').replace(/\r\n/g, '\n');
+      return norm(diskBuf) === norm(packedBuf);
+    };
     for (const rel of whitelist) {
       const disk = path.join(extDir, rel);
       const packed = entries.get(rel);
-      if (fs.existsSync(disk) && packed && !fs.readFileSync(disk).equals(Buffer.from(packed))) {
+      if (fs.existsSync(disk) && packed && !sameContent(rel, fs.readFileSync(disk), Buffer.from(packed))) {
         bad(`发行包内文件与源码不一致（改后未重打包）：${rel}`);
       }
     }
+    // 根目录许可文件：与仓库根文件比对（文本行尾归一化），并核对许可类型 / 作者署名标记
+    for (const rel of rootLicenseFiles) {
+      const disk = path.join(root, rel);
+      const packed = entries.get(rel);
+      if (fs.existsSync(disk) && packed && !sameContent(rel, fs.readFileSync(disk), Buffer.from(packed))) {
+        bad(`发行包内许可文件与源码不一致（改后未重打包）：${rel}`);
+      }
+    }
+    const zipLicenseText = entries.get('LICENSE') ? entries.get('LICENSE').toString('utf8') : '';
+    if (zipLicenseText && !/Apache License/.test(zipLicenseText)) bad('发行包内 LICENSE 不是 Apache-2.0 全文');
+    const zipLicenseDocsText = entries.get('LICENSE-DOCS.md') ? entries.get('LICENSE-DOCS.md').toString('utf8') : '';
+    if (zipLicenseDocsText && !/CC BY 4\.0|Creative Commons Attribution 4\.0/.test(zipLicenseDocsText)) bad('发行包内 LICENSE-DOCS.md 缺少 CC BY 4.0 声明');
+    const zipNoticeText = entries.get('NOTICE.md') ? entries.get('NOTICE.md').toString('utf8') : '';
+    if (zipNoticeText && (!/Gideon Wang/.test(zipNoticeText) || !/gideonwj/.test(zipNoticeText))) bad('发行包内 NOTICE.md 缺少作者署名 Gideon Wang (gideonwj)');
     // SHA256.txt：格式「<64位小写hex>  <zip 文件名>」，且与实际 zip 字节的 SHA256 一致
     const shaPath = path.join(distDir, 'SHA256.txt');
     const actualHash = crypto.createHash('sha256').update(zipBuf).digest('hex');

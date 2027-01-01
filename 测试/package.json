@@ -2,6 +2,16 @@
   "name": "dsv-tests",
   "private": true,
   "description": "DeepSeek 语音输入（MV3 扩展 + 油猴脚本）的本地测试（不计入交付物）",
+  "scripts": {
+    "test:unit": "node unit-test.mjs",
+    "test:ext-unit": "node ext-unit-test.mjs",
+    "test:pack": "node verify-pack.mjs",
+    "test:e2e:user": "node e2e-test.mjs",
+    "test:e2e:ext": "node ext-e2e-test.mjs",
+    "test:responsive": "node ext-responsive-test.mjs",
+    "test:screenshot": "node ext-screenshot.mjs",
+    "test": "node unit-test.mjs && node ext-unit-test.mjs && node verify-pack.mjs"
+  },
   "dependencies": {
     "ws": "^8.18.0"
   }
