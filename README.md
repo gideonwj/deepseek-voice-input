@@ -1,12 +1,58 @@
-# DeepSeek 语音输入
+<p align="center">
+  <img src="预览/icon-300x300.png" width="104" height="104" alt="DeepSeek 语音输入图标">
+</p>
 
-在 [DeepSeek 网页版](https://chat.deepseek.com/) 的输入框里内嵌一个麦克风按钮，调用科大讯飞「语音听写（流式版）」把你说的话**实时转成文字并流入输入框**，说完可以改完再发送；支持完成 / 取消 / 快捷键 / 静音自动结束，密钥只保存在本机浏览器。
+<h1 align="center">DeepSeek 语音输入</h1>
 
-- 浏览器扩展（Manifest V3，推荐）与 Tampermonkey 油猴脚本两种安装方式；扩展版多出「第一步：授权麦克风」设置页卡片、页面预热提速（点麦克风即进入录音）、关页自动释放麦克风、右键面板权限状态行等能力。
-- 仅作用于 `https://chat.deepseek.com/*`；音频直连讯飞听写接口，不经过第三方中转。
-- 不收集任何个人数据，无遥测、无广告（详见 [PRIVACY.md](PRIVACY.md)）。
+<p align="center"><b>在 DeepSeek 网页版输入框里直接说话，讯飞实时把文字流进来。</b></p>
 
-> 当前版本：扩展 v1.1.0 ｜ 油猴脚本 v2.0.0 ｜ 更新日期 2027-01-01
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v1.1.0-4d6bfe?style=flat-square" alt="version v1.1.0">
+  <img src="https://img.shields.io/badge/Manifest-V3-2ea44f?style=flat-square" alt="Manifest V3">
+  <img src="https://img.shields.io/badge/Edge%20%7C%20Chrome-supported-0ea5e9?style=flat-square" alt="Edge / Chrome">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-f59e0b?style=flat-square" alt="License CC BY-NC-SA 4.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/gideonwj/deepseek-voice-input/raw/main/dist/deepseek-voice-input-v1.1.0.zip"><b>⬇ 下载扩展 v1.1.0</b></a>
+  &nbsp;·&nbsp;
+  <a href="#安装方式"><b>安装方式</b></a>
+  &nbsp;·&nbsp;
+  <a href="#界面预览"><b>界面预览</b></a>
+  &nbsp;·&nbsp;
+  <a href="PRIVACY.md"><b>隐私政策</b></a>
+  &nbsp;·&nbsp;
+  <a href="LICENSE"><b>许可证</b></a>
+</p>
+
+---
+
+在 [DeepSeek 网页版](https://chat.deepseek.com/) 的输入框里内嵌一个麦克风按钮，调用科大讯飞「语音听写（流式版）」把你说的话 **实时转成文字并流入输入框**，说完可以改完再发送；支持完成 / 取消 / 快捷键 / 静音自动结束，密钥只保存在本机浏览器。
+
+- **浏览器扩展（Manifest V3，推荐）**：支持 Microsoft Edge 与 Google Chrome；带「第一步：授权麦克风」设置页卡片、页面预热提速、关页自动释放麦克风、右键面板权限状态行等能力。
+- **Tampermonkey 油猴脚本（备选）**：v2.0.0，无需加载解压扩展，导入脚本即可使用。
+- **隐私友好**：仅作用于 `https://chat.deepseek.com/*`；音频直连讯飞听写接口，不经过第三方中转；不收集任何个人数据，无遥测、无广告（详见 [PRIVACY.md](PRIVACY.md)）。
+
+> **当前版本：** 扩展 v1.1.0 ｜ 油猴脚本 v2.0.0 ｜ 更新时间 2027-01-01  
+> **商店状态：** Microsoft Edge 加载项商店尚未提交 / 审核，当前请按下方「安装方式 A」加载使用。
+
+---
+
+## 界面预览
+
+| 空闲状态：输入框内的麦克风按钮 | 录音中：声波胶囊，文字实时流入 |
+| --- | --- |
+| ![空闲-输入框内麦克风](预览/1-空闲-输入框内麦克风.png) | ![录音中-声波胶囊-文字实时流入](预览/2-录音中-声波胶囊-文字实时流入.png) |
+| **右键设置面板（含权限状态行）** | **设置页「第一步：授权麦克风」** |
+| ![设置面板](预览/3-设置面板.png) | ![设置页-授权麦克风](预览/4-设置页-授权麦克风.png) |
+
+<p align="center">
+  <img src="预览/icon-300x300.png" width="140" height="140" alt="300×300 商店徽标">
+  <br>
+  <sub>商店徽标：300×300 PNG，透明圆角</sub>
+</p>
+
+> 以上 4 张截图均为 v1.1.0 在独立临时 profile + 本地模拟 DeepSeek 页面中由真实扩展界面截取，尺寸均为 **1280×800**（符合 Microsoft Edge 加载项商店截图规格，单张均小于 100 KB），示例密钥为演示占位值，不含真实账号或密钥。可使用 `测试/ext-screenshot.mjs` 重新生成。
 
 ---
 
@@ -24,18 +70,6 @@
 - **自动发送不谎报**：开启「自动发送」后会检查输入框是否真的被清空，确认发出才提示「已填入并发送」，否则如实提示「已填入输入框，请手动按回车发送」。
 - **单次时长保护**：单次听写上限 60 秒，脚本在 55 秒自动收尾；关闭标签页或刷新页面时立即取消会话、释放麦克风。
 
-## 界面预览
-
-| 空闲状态：输入框内的麦克风按钮 | 录音中：声波胶囊，文字实时流入 |
-| --- | --- |
-| ![空闲-输入框内麦克风](预览/1-空闲-输入框内麦克风.png) | ![录音中-声波胶囊-文字实时流入](预览/2-录音中-声波胶囊-文字实时流入.png) |
-| **右键设置面板（含权限状态行）** | **设置页「第一步：授权麦克风」** |
-| ![设置面板](预览/3-设置面板.png) | ![设置页-授权麦克风](预览/4-设置页-授权麦克风.png) |
-
-**商店徽标（300×300 PNG，透明圆角）：** ![icon-300x300](预览/icon-300x300.png)
-
-> 以上 4 张截图均为 v1.1.0 在独立临时 profile + 本地模拟 DeepSeek 页面中由真实扩展界面截取，尺寸均为 **1280×800**（符合 Microsoft Edge 加载项商店截图规格，单张均小于 100 KB），示例密钥为演示占位值，不含真实账号或密钥。可使用 `测试/ext-screenshot.mjs` 重新生成。
-
 ---
 
 ## 安装方式
@@ -43,6 +77,8 @@
 ### 方式 A：浏览器扩展（推荐）
 
 Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
+
+> **⬇ 立即下载：** [`deepseek-voice-input-v1.1.0.zip`](https://github.com/gideonwj/deepseek-voice-input/raw/main/dist/deepseek-voice-input-v1.1.0.zip)（校验值见 [`dist/SHA256.txt`](dist/SHA256.txt)）
 
 **现在即可通过开发人员模式加载解压版：**
 
@@ -115,6 +151,8 @@ Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
 - 扩展不加载远程代码，所有逻辑在本地包内运行。
 - 完整政策见 [PRIVACY.md](PRIVACY.md)。
 
+---
+
 ## 常见问题
 
 - **提示「11200 授权失败」**：三项密钥没有复制全（不要带空格）、应用未添加「语音听写（流式版）」服务、所选语种未获授权，或本机系统时间偏差超过 5 分钟。逐项核对后重新「测试连接」。
@@ -143,7 +181,8 @@ DeepSeek语音输入/
 ├── 使用说明-油猴版.md                  # 油猴版详细说明
 ├── README.md                           # 本文件
 ├── PRIVACY.md                          # 隐私政策（中英双语）
-└── LICENSE                             # CC BY-NC-SA 4.0（禁止商用 · 衍生须同协议开源）
+├── LICENSE                             # CC BY-NC-SA 4.0 官方法律文本
+└── NOTICE.md                           # 许可证中文补充说明（范围 / 商用授权 / 第三方声明）
 ```
 
 ## 开发与测试
@@ -194,15 +233,28 @@ node ext-screenshot.mjs
 - 识别功能依赖科大讯飞「语音听写（流式版）」接口，接口使用受[讯飞开放平台服务条款](https://www.xfyun.cn/doc/asr/voicedictation/API.html)约束；DeepSeek 网页版界面可能随版本更新而变化，本扩展以页面实际 DOM 为准做适配。
 - 使用者自行承担密钥保管、额度消耗与使用行为的责任。
 
-## License
+## 许可证与声明
 
-本项目采用 **[CC BY-NC-SA 4.0（知识共享 署名-非商业性使用-相同方式共享 4.0 国际）](LICENSE)** 许可协议。
+本项目采用 **[CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享 4.0 国际）](LICENSE)** 许可协议（SPDX：`CC-BY-NC-SA-4.0`）。
 
-- **署名（BY）**：转载、引用或基于本项目创作时，请注明作者 **Gideon Wang（gideonwj）** 并附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)，同时说明是否作过修改。
-- **非商业性使用（NC）**：禁止将本项目或其衍生作品用于任何商业用途；如需商用，请先取得作者书面授权。
-- **相同方式共享（SA）**：若修改或改编本项目，衍生作品必须以相同许可证（CC BY-NC-SA 4.0）发布，并公开完整源代码。
+| 要素 | 含义 | 对本项目的要求 |
+| :---: | --- | --- |
+| **BY 署名** | 须注明原作者 | 注明作者 **Gideon Wang（gideonwj）**，附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)，并说明是否作过修改 |
+| **NC 非商业性使用** | 不得用于商业目的 | 禁止将本项目及其衍生作品用于商业用途；如需商用，须事先通过 [GitHub Issues](https://github.com/gideonwj/deepseek-voice-input/issues) 联系作者取得单独书面授权 |
+| **SA 相同方式共享** | 衍生作品须同协议发布 | 修改、改编或基于本项目创作的作品，必须以 CC BY-NC-SA 4.0 发布，并公开完整源代码 |
 
-Copyright (c) 2027 Gideon Wang (gideonwj) ｜ 完整法律文本见 [LICENSE](LICENSE) ｜ 协议主页：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+- **许可范围**：除另有说明外，本仓库中由作者原创的扩展源码、油猴脚本、文档、图标与截图均适用本协议。
+- **第三方声明**：DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Tampermonkey 等名称、商标及相关服务归其各自权利人所有；本项目与上述公司/产品无隶属、合作或背书关系，相关服务的使用另受其各自服务条款约束。
+- **测试依赖**：`测试/` 目录使用的 `ws` 依赖按 MIT 许可证分发，仅用于开发测试，不包含在浏览器扩展运行包中。
+- **关于 GitHub 右侧栏的许可证标签**：GitHub 的自动许可证识别可能将 CC BY-NC-SA 4.0 显示为 `Other / NOASSERTION`，这是平台的识别限制，不影响本项目授权；请以 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md) 及官方原文为准。
+
+Copyright (c) 2027 Gideon Wang (gideonwj)
+
+- 完整法律文本（CC 官方英文原文）：[LICENSE](LICENSE)
+- 中文补充说明（范围、商用授权、署名方式、第三方声明）：[NOTICE.md](NOTICE.md)
+- 官方中文译本：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.zh-hans>
+- 官方英文原文：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en>
+- 协议主页：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
 
 ## 参考文件
 
@@ -211,4 +263,4 @@ Copyright (c) 2027 Gideon Wang (gideonwj) ｜ 完整法律文本见 [LICENSE](LI
 - [Microsoft Learn · Publish a Microsoft Edge extension](https://learn.microsoft.com/en-us/Microsoft-edge/extensions/publish/publish-extension)（校验可访问：2027-01-01）
 - 仓库地址：<https://github.com/gideonwj/deepseek-voice-input>（问题反馈：<https://github.com/gideonwj/deepseek-voice-input/issues>；隐私政策：<https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md>）
 
-PS：我愛张芸菲 ❤️
+<h1 align="center">PS：我愛张芸菲 ❤️</h1>
