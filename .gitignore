@@ -11,3 +11,7 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.swp
+
+# ===== 测试输出日志 / 打包暂存目录 =====
+测试/*-out.log
+dist/stage/

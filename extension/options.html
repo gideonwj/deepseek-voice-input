@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>DeepSeek 语音输入 · 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="wrap">
+    <div class="panel">
+      <div class="panel-title"><span>DeepSeek 语音输入 · 设置</span><small id="version">v1.1.0</small></div>
+
+      <div class="mic-auth" id="mic-auth">
+        <div class="mic-auth-head">
+          <span class="mic-auth-title">第一步：授权麦克风</span>
+          <span class="mic-badge" id="mic-status">检测中…</span>
+        </div>
+        <div class="mic-desc" id="mic-desc">浏览器要求先在可见的扩展页面（就是本页）授权一次麦克风，DeepSeek 页面里的麦克风才能开始录音。点下面的「授权麦克风」，在浏览器弹出的提示里选「允许」即可（只需一次）。</div>
+        <div class="mic-actions">
+          <button id="btn-mic-auth" class="mic-primary" type="button">授权麦克风</button>
+          <span class="mic-tip" id="mic-tip"></span>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>AppID</span>
+        <div class="input-wrap">
+          <input id="in-appid" type="password" autocomplete="off" spellcheck="false" placeholder="讯飞控制台 → 应用管理">
+          <button type="button" class="toggle" data-for="in-appid" aria-label="显示或隐藏">显示</button>
+        </div>
+      </label>
+
+      <label class="field">
+        <span>APIKey</span>
+        <div class="input-wrap">
+          <input id="in-apikey" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串">
+          <button type="button" class="toggle" data-for="in-apikey" aria-label="显示或隐藏">显示</button>
+        </div>
+      </label>
+
+      <label class="field">
+        <span>APISecret</span>
+        <div class="input-wrap">
+          <input id="in-apisecret" type="password" autocomplete="off" spellcheck="false" placeholder="32 位字符串">
+          <button type="button" class="toggle" data-for="in-apisecret" aria-label="显示或隐藏">显示</button>
+        </div>
+      </label>
+
+      <div class="row">
+        <label class="field half">
+          <span>识别语言</span>
+          <select id="in-lang">
+            <option value="zh_cn">中文普通话</option>
+            <option value="en_us">英文</option>
+          </select>
+        </label>
+        <label class="field half">
+          <span>静音自动结束</span>
+          <select id="in-eos">
+            <option value="1500">1.5 秒</option>
+            <option value="2000">2 秒</option>
+            <option value="3000">3 秒</option>
+            <option value="5000">5 秒</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="check"><input id="in-autosend" type="checkbox"><span>识别完成后自动发送（默认只填入输入框）</span></label>
+
+      <div class="note">
+        密钥只保存在本机浏览器（chrome.storage.local），音频与文字直连讯飞 <code>iat-api.xfyun.cn</code>，不经过任何第三方。<br>
+        如何获取密钥：打开 <a id="lnk-console" href="https://console.xfyun.cn/services/iat" target="_blank" rel="noopener noreferrer">讯飞控制台 · 语音听写（流式版）</a>，添加「语音听写（流式版）」服务后，在应用管理里复制 AppID / APIKey / APISecret。
+      </div>
+
+      <div class="actions">
+        <button id="btn-test" class="ghost" type="button">测试连接</button>
+        <button id="btn-save" class="primary" type="button">保存</button>
+      </div>
+      <div class="test-result" id="test-result" hidden></div>
+      <div class="save-tip" id="save-tip" hidden></div>
+    </div>
+  </main>
+  <script src="shared/core.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

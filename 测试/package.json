@@ -1,0 +1,8 @@
+{
+  "name": "dsv-tests",
+  "private": true,
+  "description": "DeepSeek 语音输入（MV3 扩展 + 油猴脚本）的本地测试（不计入交付物）",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

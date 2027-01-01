@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const html = fs.readFileSync(path.join(here, 'deepseek-live-snapshot.html'), 'utf8');
+const a = html.indexOf('bf38813a');
+const b = html.indexOf('</form>', a) > 0 ? html.indexOf('</form>', a) : a + 14000;
+let seg = html.slice(a, Math.min(b + 20, a + 20000));
+seg = seg.replace(/accept="[^"]*"/g, 'accept="..."').replace(/<svg[\s\S]*?<\/svg>/g, '<svg/>').replace(/<path[^>]*>/g, '<path/>');
+console.log(seg.replace(/></g, '>\n<').slice(0, 7000));
