@@ -1,10 +1,10 @@
-# 打包扩展：dist\deepseek-voice-input-v1.1.0.zip（zip 根目录直接是 manifest.json，不含测试/node_modules）
+# 打包扩展：dist\deepseek-voice-input-v2.1.0.zip（zip 根目录直接是 manifest.json，不含测试/node_modules）
 # 用法：pwsh -File ext-pack.ps1
 $ErrorActionPreference = 'Stop'
 $base = Split-Path -Parent $PSScriptRoot
 $extDir = Join-Path $base 'extension'
 $distDir = Join-Path $base 'dist'
-$version = '1.1.0'
+$version = '2.1.0'
 $zipName = "deepseek-voice-input-v$version.zip"
 $zipPath = Join-Path $distDir $zipName
 $stage = Join-Path $distDir 'stage'

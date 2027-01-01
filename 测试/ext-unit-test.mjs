@@ -5,9 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
+const fs = require('node:fs');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const core = require(path.join(here, '..', 'extension', 'shared', 'core.js'));
 const us = require(path.join(here, '..', 'deepseek-voice.user.js'));
+const manifestVersion = JSON.parse(fs.readFileSync(path.join(here, '..', 'extension', 'manifest.json'), 'utf8')).version;
 
 let pass = 0;
 async function ok(name, fn) {
@@ -132,7 +134,10 @@ await ok('describeMicError 文案准确引导扩展授权（含 edge://settings/
   assert.ok(busy.includes('占用'), busy);
   const other = core.describeMicError(new Error('boom'));
   assert.ok(other.includes('boom'), other);
-  assert.equal(core.VERSION, '1.1.0');
+  // 统一版本号：扩展 core.VERSION 与油猴脚本 VERSION 均须等于 manifest.version（版本值由 verify-pack 门禁锁定）
+  assert.match(manifestVersion, /^\d+\.\d+\.\d+$/);
+  assert.equal(core.VERSION, manifestVersion);
+  assert.equal(us.VERSION, manifestVersion);
 });
 
 // 8. 协议常量

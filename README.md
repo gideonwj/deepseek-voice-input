@@ -7,7 +7,7 @@
 <p align="center"><b>在 DeepSeek 网页版输入框里直接说话，讯飞实时把文字流进来。</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.1.0-4d6bfe?style=flat-square" alt="version v1.1.0">
+  <img src="https://img.shields.io/badge/version-v2.1.0-4d6bfe?style=flat-square" alt="version v2.1.0">
   <img src="https://img.shields.io/badge/Manifest-V3-2ea44f?style=flat-square" alt="Manifest V3">
   <img src="https://img.shields.io/badge/Edge%20%7C%20Chrome-supported-0ea5e9?style=flat-square" alt="Edge / Chrome">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Code%20License-Apache--2.0-blue?style=flat-square" alt="Code License Apache-2.0"></a>
@@ -15,13 +15,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gideonwj/deepseek-voice-input/raw/main/dist/deepseek-voice-input-v1.1.0.zip"><b>⬇ 下载扩展 v1.1.0</b></a>
+  <a href="https://github.com/gideonwj/deepseek-voice-input/raw/main/dist/deepseek-voice-input-v2.1.0.zip"><b>⬇ 下载扩展 v2.1.0</b></a>
   &nbsp;·&nbsp;
   <a href="#安装方式"><b>安装方式</b></a>
   &nbsp;·&nbsp;
   <a href="#界面预览"><b>界面预览</b></a>
   &nbsp;·&nbsp;
   <a href="PRIVACY.md"><b>隐私政策</b></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><b>更新日志</b></a>
   &nbsp;·&nbsp;
   <a href="LICENSE"><b>许可证</b></a>
 </p>
@@ -31,10 +33,11 @@
 在 [DeepSeek 网页版](https://chat.deepseek.com/) 的输入框里内嵌一个麦克风按钮，调用科大讯飞「语音听写（流式版）」把你说的话 **实时转成文字并流入输入框**，说完可以改完再发送；支持完成 / 取消 / 快捷键 / 静音自动结束，密钥只保存在本机浏览器。
 
 - **浏览器扩展（Manifest V3，推荐）**：支持 Microsoft Edge 与 Google Chrome；带「第一步：授权麦克风」设置页卡片、页面预热提速、关页自动释放麦克风、右键面板权限状态行等能力。
-- **Tampermonkey 油猴脚本（备选）**：v2.0.0，无需加载解压扩展，导入脚本即可使用。
+- **Tampermonkey 油猴脚本（备选）**：v2.1.0，无需加载解压扩展，导入脚本即可使用。
 - **隐私友好**：仅作用于 `https://chat.deepseek.com/*`；音频直连讯飞听写接口，不经过第三方中转；不收集任何个人数据，无遥测、无广告（详见 [PRIVACY.md](PRIVACY.md)）。
 
-> **当前版本：** 扩展 v1.1.0 ｜ 油猴脚本 v2.0.0 ｜ 更新时间 2027-01-01  
+> **当前版本：** 扩展 v2.1.0 ｜ 油猴脚本 v2.1.0（两者统一版本号）｜ 更新时间 2027-01-02  
+> **更新日志：** 见 [CHANGELOG.md](CHANGELOG.md)  
 > **商店状态：** Microsoft Edge 加载项商店尚未提交 / 审核，当前请按下方「安装方式 A」加载使用。
 
 ---
@@ -53,7 +56,7 @@
   <sub>商店徽标：300×300 PNG，透明圆角</sub>
 </p>
 
-> 以上 4 张截图均为 v1.1.0 在独立临时 profile + 本地模拟 DeepSeek 页面中由真实扩展界面截取，尺寸均为 **1280×800**（符合 Microsoft Edge 加载项商店截图规格，单张均小于 100 KB），示例密钥为演示占位值，不含真实账号或密钥。可使用 `测试/ext-screenshot.mjs` 重新生成。
+> 以上 4 张截图均为 v2.1.0 在独立临时 profile + 本地模拟 DeepSeek 页面中由真实扩展界面截取，尺寸均为 **1280×800**（符合 Microsoft Edge 加载项商店截图规格，单张均小于 100 KB），示例密钥为演示占位值，不含真实账号或密钥。可使用 `测试/ext-screenshot.mjs` 重新生成。
 
 ---
 
@@ -79,11 +82,11 @@
 
 Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
 
-> **⬇ 立即下载：** [`deepseek-voice-input-v1.1.0.zip`](https://github.com/gideonwj/deepseek-voice-input/raw/main/dist/deepseek-voice-input-v1.1.0.zip)（校验值见 [`dist/SHA256.txt`](dist/SHA256.txt)）
+> **⬇ 立即下载：** [`deepseek-voice-input-v2.1.0.zip`](https://github.com/gideonwj/deepseek-voice-input/raw/main/dist/deepseek-voice-input-v2.1.0.zip)（校验值见 [`dist/SHA256.txt`](dist/SHA256.txt)；历史版本 `v1.1.0` / `v1.0.0` 仍保留在 `dist/`）
 
 **现在即可通过开发人员模式加载解压版：**
 
-1. 打开扩展源码目录 `extension/`（或解压 `dist/deepseek-voice-input-v1.1.0.zip`，zip 根目录即为 `manifest.json`）。
+1. 打开扩展源码目录 `extension/`（或解压 `dist/deepseek-voice-input-v2.1.0.zip`，zip 根目录即为 `manifest.json`）。
 2. 在浏览器地址栏打开：
    - Edge：`edge://extensions`
    - Chrome：`chrome://extensions`
@@ -174,15 +177,17 @@ Manifest V3 扩展包，支持 Microsoft Edge 与 Google Chrome。
 DeepSeek语音输入/
 ├── extension/                          # Manifest V3 浏览器扩展源码（manifest.json 在根）
 ├── dist/                               # 打包产物与校验值
-│   ├── deepseek-voice-input-v1.1.0.zip # 当前版本
-│   ├── deepseek-voice-input-v1.0.0.zip # 上一版（本地备份）
+│   ├── deepseek-voice-input-v2.1.0.zip # 当前版本（扩展与油猴统一版本号）
+│   ├── deepseek-voice-input-v1.1.0.zip # 上一版（历史留存）
+│   ├── deepseek-voice-input-v1.0.0.zip # 首发版（历史留存）
 │   └── SHA256.txt                      # 当前版本 zip 的 SHA-256
 ├── 发布资料/                           # 扩展版使用说明 / Edge 加载项上架资料
-├── 预览/                               # v1.1.0 界面截图（4 张 1280×800）与 300×300 商店徽标
+├── 预览/                               # v2.1.0 界面截图（4 张 1280×800）与 300×300 商店徽标
 ├── 测试/                               # Node 测试脚本与预览截图生成脚本（单元 / 端到端 / 真机校验）
-├── deepseek-voice.user.js              # Tampermonkey 油猴脚本 v2.0.0（备选安装方式）
+├── deepseek-voice.user.js              # Tampermonkey 油猴脚本 v2.1.0（备选安装方式）
 ├── 使用说明-油猴版.md                  # 油猴版详细说明
 ├── README.md                           # 本文件
+├── CHANGELOG.md                        # 版本更新日志
 ├── PRIVACY.md                          # 隐私政策（中英双语）
 ├── LICENSE                             # Apache License 2.0 全文（代码：extension/、deepseek-voice.user.js、测试/ 脚本）
 ├── LICENSE-DOCS.md                     # CC BY 4.0 适用范围与署名要求（文档与预览素材）
@@ -225,13 +230,13 @@ node ext-e2e-test.mjs
 # 移动端 / 平板 / 折叠屏响应式矩阵测试（58 条断言，9 档设备 + 折叠跃迁 + 软键盘可视区）
 node ext-responsive-test.mjs
 
-# 打包一致性 + 许可证一致性校验（manifest / 白名单 / 加载顺序 / 权限基线 / 分层许可）
+# 打包一致性 + 许可证一致性 + 统一版本号门禁（manifest / 白名单 / 加载顺序 / 权限基线 / 分层许可 / 版本与发行包 SHA256）
 node verify-pack.mjs
 
-# 重新打包扩展（生成 dist/deepseek-voice-input-v1.1.0.zip 并更新 dist/SHA256.txt）
+# 重新打包扩展（生成 dist/deepseek-voice-input-v2.1.0.zip 并更新 dist/SHA256.txt）
 pwsh -File ext-pack.ps1
 
-# 重新生成 预览/ 中的 v1.1.0 界面截图（4 张 1280×800；独立临时 profile + 无头 Edge + 本地模拟页）
+# 重新生成 预览/ 中的 v2.1.0 界面截图（4 张 1280×800；独立临时 profile + 无头 Edge + 本地模拟页）
 node ext-screenshot.mjs
 
 # 真机校验（可选）：用真实讯飞密钥走同一套鉴权与分帧协议做一次真实识别

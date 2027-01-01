@@ -3,6 +3,8 @@
 // 用法：node verify-pack.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -300,6 +302,171 @@ const attributionHits = [];
 })(root, '');
 if (attributionHits.length) bad('归属/元数据清理未完成：' + attributionHits.join('；'));
 
+// ---- 9. 统一版本号门禁（扩展与油猴脚本必须同一个语义化版本；发版时只改这里 + 各版本引用） ----
+// EXPECTED_VERSION 是本次发布版本的唯一锁定值：manifest / core.js / 油猴脚本 / options.html /
+// ext-pack.ps1 / 发布文档 / dist 发行包与 SHA256 全部必须与它一致，任何一处漏改即失败。
+const EXPECTED_VERSION = '2.1.0';
+const VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+let versionChecks = 0;
+function checkVersion(label, actual, expected) {
+  versionChecks++;
+  if (actual !== expected) bad(`版本号不一致：${label} = ${JSON.stringify(actual)}，期望 ${JSON.stringify(expected)}`);
+}
+if (!VERSION_RE.test(EXPECTED_VERSION)) bad(`verify-pack.mjs 的 EXPECTED_VERSION 不是合法语义化版本：${EXPECTED_VERSION}`);
+
+// 9.1 manifest.json
+checkVersion('extension/manifest.json version', manifest.version, EXPECTED_VERSION);
+
+// 9.2 扩展共享核心 shared/core.js：const VERSION = 'x.y.z';
+const corePath = path.join(extDir, 'shared', 'core.js');
+const coreText = fs.existsSync(corePath) ? fs.readFileSync(corePath, 'utf8') : '';
+if (!coreText) bad('缺少 extension/shared/core.js（无法校验 VERSION）');
+else {
+  const m = coreText.match(/^\s*(?:const|let|var)\s+VERSION\s*=\s*['"]([^'"]+)['"]\s*;/m);
+  checkVersion('extension/shared/core.js VERSION', m ? m[1] : '(未找到 const VERSION)', EXPECTED_VERSION);
+}
+
+// 9.3 油猴脚本 deepseek-voice.user.js：@version 与 const VERSION 双处
+const usHeader = userJsText.slice(0, 1500);
+const mUsVer = usHeader.match(/^\/\/\s*@version\s+(\S+)\s*$/m);
+checkVersion('deepseek-voice.user.js @version', mUsVer ? mUsVer[1] : '(未找到 @version)', EXPECTED_VERSION);
+const mUsConst = userJsText.match(/^\s*(?:const|let|var)\s+VERSION\s*=\s*['"]([^'"]+)['"]\s*;/m);
+checkVersion('deepseek-voice.user.js const VERSION', mUsConst ? mUsConst[1] : '(未找到 const VERSION)', EXPECTED_VERSION);
+
+// 9.4 设置页 options.html 底部版本号展示
+const optionsHtmlPath = path.join(extDir, 'options.html');
+const optionsHtml = fs.existsSync(optionsHtmlPath) ? fs.readFileSync(optionsHtmlPath, 'utf8') : '';
+if (!optionsHtml) bad('缺少 extension/options.html（无法校验版本号展示）');
+else {
+  const m = optionsHtml.match(/<small\s+id=["']version["'][^>]*>\s*([^<]+?)\s*<\/small>/);
+  checkVersion('extension/options.html #version 展示文本', m ? m[1] : '(未找到 id="version")', 'v' + EXPECTED_VERSION);
+}
+
+// 9.5 打包脚本 ext-pack.ps1：$version = 'x.y.z';
+const mPackVer = packPs1.match(/^\s*\$version\s*=\s*['"]([^'"]+)['"]\s*$/m);
+checkVersion('测试/ext-pack.ps1 $version', mPackVer ? mPackVer[1] : '(未找到 $version)', EXPECTED_VERSION);
+
+// 9.6 测试脚本必须动态读取 manifest.version，不得再硬编码具体版本号（避免下次发版漏改）
+for (const rel of ['ext-unit-test.mjs', 'ext-e2e-test.mjs', 'ext-screenshot.mjs']) {
+  const p = path.join(here, rel);
+  const t = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+  versionChecks++;
+  if (!/manifest\.json/.test(t)) bad(`测试/${rel} 未从 extension/manifest.json 动态读取版本号`);
+  const hard = t.match(new RegExp('[\'"`]v?' + EXPECTED_VERSION.replace(/\./g, '\\.') + '[\'"`]'));
+  if (hard) bad(`测试/${rel} 仍硬编码当前版本号 ${hard[0]}，应动态读取 manifest.version`);
+}
+// 旧版本号（2.0.0 / 1.1.0）不得再出现在上述测试脚本的断言字面量里（脚本注释里的历史说明不算）
+for (const rel of ['ext-unit-test.mjs', 'ext-e2e-test.mjs', 'ext-screenshot.mjs']) {
+  const p = path.join(here, rel);
+  if (!fs.existsSync(p)) continue;
+  for (const line of fs.readFileSync(p, 'utf8').split(/\r?\n/)) {
+    const code = line.replace(/^\s*\/\/.*$/, '');
+    const hit = code.match(/['"`]v?(1\.1\.0|2\.0\.0)['"`]/);
+    if (hit) bad(`测试/${rel} 残留旧版本号硬编码：${hit[0]}（行：${line.trim().slice(0, 80)}）`);
+  }
+}
+
+// 9.7 面向用户的文档必须写明当前统一版本号（标题/正文的 v2.1.0 或 2.1.0）
+const VERSION_DOCS = [
+  { rel: 'README.md', must: `v${EXPECTED_VERSION}` },
+  { rel: 'PRIVACY.md', must: `v${EXPECTED_VERSION}` },
+  { rel: 'NOTICE.md', must: `v${EXPECTED_VERSION}` },
+  { rel: '使用说明-油猴版.md', must: `v${EXPECTED_VERSION}` },
+  { rel: 'CHANGELOG.md', must: `[${EXPECTED_VERSION}]` },
+  { rel: '发布资料/扩展版使用说明.md', must: `v${EXPECTED_VERSION}` },
+  { rel: '发布资料/Edge加载项上架资料.md', must: `v${EXPECTED_VERSION}` },
+];
+for (const { rel, must } of VERSION_DOCS) {
+  const p = path.join(root, rel);
+  versionChecks++;
+  if (!fs.existsSync(p)) { bad(`缺少版本说明文档：${rel}`); continue; }
+  const t = fs.readFileSync(p, 'utf8');
+  if (!t.includes(must)) bad(`${rel} 未写明当前统一版本（缺少「${must}」）`);
+}
+
+// 9.8 dist 发行包：deepseek-voice-input-v<version>.zip 存在、内容 = 白名单、内部 manifest.version 一致、SHA256.txt 一致
+const distDir = path.join(root, 'dist');
+const zipName = `deepseek-voice-input-v${EXPECTED_VERSION}.zip`;
+const zipPath = path.join(distDir, zipName);
+let distOk = false;
+function readZipEntries(buf) {
+  // 从 EOCD 定位中央目录，再按中央目录读取每个条目的内容（纯 node，无第三方依赖）
+  const EOCD_SIG = 0x06054b50;
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65535); i--) {
+    if (buf.readUInt32LE(i) === EOCD_SIG) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('找不到 zip 中央目录结尾记录（EOCD）');
+  const total = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  const out = new Map();
+  for (let n = 0; n < total; n++) {
+    if (buf.readUInt32LE(off) !== 0x02014b50) throw new Error('zip 中央目录条目签名异常');
+    const method = buf.readUInt16LE(off + 10);
+    const compSize = buf.readUInt32LE(off + 20);
+    const nameLen = buf.readUInt16LE(off + 28);
+    const extraLen = buf.readUInt16LE(off + 30);
+    const commentLen = buf.readUInt16LE(off + 32);
+    const localOff = buf.readUInt32LE(off + 42);
+    const name = buf.subarray(off + 46, off + 46 + nameLen).toString('utf8');
+    off += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith('/')) continue;
+    if (buf.readUInt32LE(localOff) !== 0x04034b50) throw new Error(`zip 本地头签名异常：${name}`);
+    const lNameLen = buf.readUInt16LE(localOff + 26);
+    const lExtraLen = buf.readUInt16LE(localOff + 28);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const raw = buf.subarray(dataStart, dataStart + compSize);
+    let data;
+    if (method === 0) data = raw;
+    else if (method === 8) data = zlib.inflateRawSync(raw);
+    else throw new Error(`不支持的 zip 压缩方式 ${method}：${name}`);
+    out.set(name, data);
+  }
+  return out;
+}
+try {
+  versionChecks++;
+  if (!fs.existsSync(zipPath)) {
+    bad(`发行包不存在：dist/${zipName}（请先运行 pwsh -File 测试/ext-pack.ps1）`);
+  } else {
+    const zipBuf = fs.readFileSync(zipPath);
+    const entries = readZipEntries(zipBuf);
+    const expectedEntries = new Set([...whitelist, 'manifest.json']);
+    for (const e of expectedEntries) if (!entries.has(e)) bad(`发行包缺少白名单文件：${e}`);
+    for (const e of entries.keys()) if (!expectedEntries.has(e)) bad(`发行包包含非白名单文件：${e}`);
+    const zipManifest = JSON.parse(entries.get('manifest.json').toString('utf8'));
+    if (zipManifest.version !== EXPECTED_VERSION) bad(`发行包内 manifest.json 版本为 ${zipManifest.version}，期望 ${EXPECTED_VERSION}`);
+    const zipCore = entries.get('shared/core.js');
+    const zipCoreText = zipCore ? zipCore.toString('utf8') : '';
+    const mZipCore = zipCoreText.match(/^\s*(?:const|let|var)\s+VERSION\s*=\s*['"]([^'"]+)['"]\s*;/m);
+    if (!mZipCore || mZipCore[1] !== EXPECTED_VERSION) bad(`发行包内 shared/core.js 版本为 ${mZipCore ? mZipCore[1] : '(缺失)'}，期望 ${EXPECTED_VERSION}`);
+    // 与磁盘源文件逐字节一致（防止改了源码没重打包）
+    for (const rel of whitelist) {
+      const disk = path.join(extDir, rel);
+      const packed = entries.get(rel);
+      if (fs.existsSync(disk) && packed && !fs.readFileSync(disk).equals(Buffer.from(packed))) {
+        bad(`发行包内文件与源码不一致（改后未重打包）：${rel}`);
+      }
+    }
+    // SHA256.txt：格式「<64位小写hex>  <zip 文件名>」，且与实际 zip 字节的 SHA256 一致
+    const shaPath = path.join(distDir, 'SHA256.txt');
+    const actualHash = crypto.createHash('sha256').update(zipBuf).digest('hex');
+    if (!fs.existsSync(shaPath)) bad('缺少 dist/SHA256.txt');
+    else {
+      const shaText = fs.readFileSync(shaPath, 'utf8').trim();
+      const mSha = shaText.match(/^([0-9a-f]{64})\s+\*?(\S+)$/);
+      if (!mSha) bad(`dist/SHA256.txt 格式异常：${JSON.stringify(shaText.slice(0, 120))}`);
+      else {
+        if (mSha[2] !== zipName) bad(`dist/SHA256.txt 指向 ${mSha[2]}，期望 ${zipName}`);
+        if (mSha[1] !== actualHash) bad(`dist/SHA256.txt 哈希与实际 zip 不一致（记录 ${mSha[1]}，实际 ${actualHash}）`);
+      }
+    }
+    if (!problems.some((p) => p.includes('发行包') || p.includes('SHA256'))) distOk = true;
+  }
+} catch (e) {
+  bad(`发行包校验异常：${e.message}`);
+}
+
 // ---- 输出 ----
 const perms = sortedArr(manifest.permissions);
 const hosts = sortedArr(manifest.host_permissions);
@@ -308,9 +475,10 @@ console.log('content_scripts 顺序：' + jsList.join(' → '));
 console.log('权限：' + JSON.stringify(perms) + '  host：' + JSON.stringify(hosts));
 console.log('许可证：代码 Apache-2.0（LICENSE）｜文档与预览素材 CC BY 4.0（LICENSE-DOCS.md）｜旧口径残留 ' + licenseHits.length + ' 处');
 console.log('归属与元数据（D-1）：@author=Gideon Wang (gideonwj)｜@namespace 自有命名｜旧文案与本机路径残留 ' + attributionHits.length + ' 处');
+console.log(`统一版本号：v${EXPECTED_VERSION}（manifest / core.js / user.js @version+VERSION / options.html / ext-pack.ps1 / ${VERSION_DOCS.length} 份文档 ${versionChecks} 项检查${distOk ? ' ｜ 发行包 ' + zipName + ' 与 SHA256.txt 一致' : ''}）`);
 if (fail) {
   console.error('\n打包一致性校验未通过：');
   for (const p of problems) console.error('  ✗ ' + p);
   process.exit(1);
 }
-console.log('\n打包一致性校验通过：manifest / HTML / 打包白名单 / 加载顺序 / 权限基线 / 许可证一致性 / 归属与元数据 全部一致。');
+console.log('\n打包一致性校验通过：manifest / HTML / 打包白名单 / 加载顺序 / 权限基线 / 许可证一致性 / 归属与元数据 / 统一版本号与发行包 全部一致。');

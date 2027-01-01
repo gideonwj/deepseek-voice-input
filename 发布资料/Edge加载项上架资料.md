@@ -1,9 +1,9 @@
-# Microsoft Edge 加载项商店 · 上架材料包（v1.1.0）
+# Microsoft Edge 加载项商店 · 上架材料包（v2.1.0）
 
 > 用途：照着本文件在 Microsoft Partner Center 提交「DeepSeek 语音输入」扩展。
 > 仓库：<https://github.com/gideonwj/deepseek-voice-input>
 > 隐私政策 URL：<https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md>
-> 打包文件：`dist/deepseek-voice-input-v1.1.0.zip`（zip 根目录即 `manifest.json`；旧 `dist/deepseek-voice-input-v1.0.0.zip` 仅留作本地备份）
+> 打包文件：`dist/deepseek-voice-input-v2.1.0.zip`（zip 根目录即 `manifest.json`；旧 `dist/deepseek-voice-input-v1.1.0.zip`、`dist/deepseek-voice-input-v1.0.0.zip` 仅留作历史备份）
 >
 > **状态说明：本扩展尚未提交审核、尚未在 Edge 加载项商店上架。** 以下材料为提交前准备，不代表已通过 Microsoft 审核；Partner Center 账号是否已注册、开发者身份是否已认证，以实际登录状态为准。
 
@@ -77,6 +77,13 @@
 - 主机权限 `https://iat-api.xfyun.cn/*`：仅与讯飞听写接口建立加密 WebSocket 传输音频与结果。
 - 密钥只存本机浏览器；音频不持久化保存，仅在内存暂存用于本次转写（会话结束 / 取消即释放）；扩展不收集个人数据，无遥测、无广告。详见隐私政策。
 
+**v2.1.0 更新日志**
+
+- 版本号统一：浏览器扩展与 Tampermonkey 油猴脚本统一为同一个语义化版本 `2.1.0`（此前扩展为 1.1.0、油猴脚本为 2.0.0）；`测试/verify-pack.mjs` 新增统一版本号门禁，校验 manifest、core.js、油猴脚本、设置页、打包脚本、发布文档与发行包 SHA256 全部一致。
+- 讯飞错误码提示全面校正：错误码映射逐条照录科大讯飞官方《语音听写（流式版）WebAPI 文档》错误码表原文（33 行 34 个错误码，提示「错误描述 + 处理方式」）；修正此前 10313（appid为空）、11200、11201、10700、10005 等 10 条错位或自编文案。
+- 页面适配增强：新增 `shared/selectors.js` 选择器策略与 `shared/layout.js` 布局适配层，覆盖移动端 / 平板 / 折叠屏形态与软键盘可视区（响应式矩阵 58 条断言）。
+- 保留 v1.1.0 全部能力（首次授权引导、预热提速、自动发送不谎报、关页释放麦克风、closed Shadow DOM 设置面板等），设置页版本号显示 v2.1.0，预览截图按 v2.1.0 重新生成，发行包更新为 `deepseek-voice-input-v2.1.0.zip` 并同步 `dist/SHA256.txt`。
+
 **v1.1.0 更新日志**
 
 - 新增设置页「第一步：授权麦克风」卡片（状态徽标 + 授权按钮），右键设置面板新增权限状态行与「去授权 / 设置页」按钮；未授权时点麦克风给出专门引导并自动打开设置页。
@@ -132,6 +139,13 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 - Host `https://chat.deepseek.com/*`: injects the button and writes text back only on the DeepSeek web page.
 - Host `https://iat-api.xfyun.cn/*`: opens an encrypted WebSocket only with the iFlytek dictation endpoint to transmit audio and results.
 - Keys stay in your local browser; audio is never persisted (it is buffered in memory only for the current transcription and released when the session ends or is cancelled); the extension collects no personal data and contains no telemetry or ads. See the privacy policy for details.
+
+**v2.1.0 Changelog**
+
+- Unified version number: the browser extension and the Tampermonkey userscript now share the same semantic version `2.1.0` (previously extension 1.1.0, userscript 2.0.0); `测试/verify-pack.mjs` now has a unified-version gate that checks manifest, core.js, userscript, options page, pack script, release documents and the dist zip SHA256 are all consistent.
+- iFlytek error messages corrected: the error-code map is copied verbatim from the official iFlytek "Speech Dictation (Streaming) WebAPI" error-code table (33 rows, 34 codes; "error description + handling"); 10 previously misaligned or invented entries (including 10313 "appid is empty", 11200, 11201, 10700, 10005) are fixed.
+- Page adaptation: added `shared/selectors.js` selector strategy and `shared/layout.js` layout adapter covering mobile / tablet / foldable form factors and soft-keyboard viewport (58 responsive-matrix assertions).
+- Keeps all v1.1.0 capabilities (first-run authorization card, pre-warm speed-up, honest auto-send, release on close, closed Shadow DOM settings panel, etc.); options page shows v2.1.0; preview screenshots regenerated for v2.1.0; dist package is now `deepseek-voice-input-v2.1.0.zip` with updated `dist/SHA256.txt`.
 
 **v1.1.0 Changelog**
 
@@ -225,17 +239,17 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 
 > 说明：任务筹备阶段曾参考 1366×768 / 1–10 张的旧口径；以 Microsoft Learn 当前文档为准，截图采用 640×480 或 1280×800、上限 6 张。
 
-### 6.2 已制作的 v1.1.0 商店素材（2027-01-01 用 PowerShell 读取 PNG 宽高并核对）
+### 6.2 已制作的 v2.1.0 商店素材（2027-01-02 用 PowerShell 读取 PNG 宽高并核对）
 
 | 文件 | 实测尺寸 | 大小 | 内容 | 是否符合商店规格 |
 | --- | --- | --- | --- | --- |
-| `预览/1-空闲-输入框内麦克风.png` | 1280×800 | 36,216 B | DeepSeek 模拟页面，输入框工具栏内嵌麦克风按钮 | 符合（1280×800） |
-| `预览/2-录音中-声波胶囊-文字实时流入.png` | 1280×800 | 52,316 B | 点击后「正在听…」声波胶囊，文字实时流入输入框 | 符合（1280×800） |
-| `预览/3-设置面板.png` | 1280×800 | 57,441 B | 右键麦克风打开的设置面板（含麦克风权限状态行与「设置页」按钮） | 符合（1280×800） |
-| `预览/4-设置页-授权麦克风.png` | 1280×800 | 65,885 B | 扩展设置页顶部「第一步：授权麦克风」卡片（已授权状态） | 符合（1280×800） |
+| `预览/1-空闲-输入框内麦克风.png` | 1280×800 | 36,215 B | DeepSeek 模拟页面，输入框工具栏内嵌麦克风按钮 | 符合（1280×800） |
+| `预览/2-录音中-声波胶囊-文字实时流入.png` | 1280×800 | 52,283 B | 点击后「正在听…」声波胶囊，文字实时流入输入框 | 符合（1280×800） |
+| `预览/3-设置面板.png` | 1280×800 | 57,509 B | 右键麦克风打开的设置面板（含麦克风权限状态行与「设置页」按钮） | 符合（1280×800） |
+| `预览/4-设置页-授权麦克风.png` | 1280×800 | 65,951 B | 扩展设置页顶部「第一步：授权麦克风」卡片（已授权状态，页脚显示 v2.1.0） | 符合（1280×800） |
 | `预览/icon-300x300.png` | 300×300 | 37,321 B | 商店徽标（透明圆角、蓝紫渐变白色麦克风） | 符合（300×300 PNG） |
 
-- 四张截图均为 v1.1.0 真实扩展界面，在独立临时 profile 的无头 Edge + 本地模拟页面中通过 `测试/ext-screenshot.mjs` 自动截取；单张均小于 1 MB，最多 4 张（上限 6 张）。
+- 四张截图均为 v2.1.0 真实扩展界面，在独立临时 profile 的无头 Edge + 本地模拟页面中通过 `测试/ext-screenshot.mjs` 自动截取；单张均小于 1 MB，最多 4 张（上限 6 张）。
 - 截图中的凭证为演示占位值 `demoapp / demokey / demosecret`（页面中以圆点掩盖），不含任何真实密钥、账号或聊天内容。
 - 可选促销素材（440×280 小磁贴、1400×560 大磁贴）未制作，商店不强制要求。
 
@@ -243,7 +257,7 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 
 1. **登录开发者中心**：打开 <https://partner.microsoft.com/dashboard/microsoftedge/overview>，使用 Microsoft 账号登录；如未注册 Edge 扩展开发者，按页面提示完成开发者注册与身份认证（注册费用与认证要求以 Partner Center 当时页面为准）。
 2. **新建扩展提交**：进入 Edge 工作区（Workspace）→「Create new extension」（创建新扩展）。
-3. **上传包（Packages）**：上传 `dist/deepseek-voice-input-v1.1.0.zip`；确认 zip 根目录直接是 `manifest.json`（manifest 内 name / version / permissions 与本材料一致，version 为 1.1.0，short_name 为「DeepSeek语音」，minimum_chrome_version 为 109）。
+3. **上传包（Packages）**：上传 `dist/deepseek-voice-input-v2.1.0.zip`；确认 zip 根目录直接是 `manifest.json`（manifest 内 name / version / permissions 与本材料一致，version 为 2.1.0，short_name 为「DeepSeek语音」，minimum_chrome_version 为 109）。
 4. **Availability（可用性）**：选择上架市场与可见性，保存并继续。
 5. **Properties（属性）**：类别选 Productivity；Website 填仓库 URL；Support contact 填 Issues URL；Mature content 不勾选；保存并继续。
 6. **Privacy（隐私）**：填写 Single Purpose Description；逐条填写第 4 节的权限理由（storage、offscreen、麦克风权限、两条 host 权限）；Remote code 选 No；Data usage 全部不勾选并完成三项认证；填写隐私政策 URL（`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`，已随新仓库推送 `main` 生效）。
@@ -270,15 +284,15 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 
 ## 9. 提交前检查清单
 
-- [x] `extension/` 源码与 `dist/deepseek-voice-input-v1.1.0.zip` 一致；解压后 zip 根目录即 `manifest.json`。
-- [x] manifest 中 name 为「DeepSeek 语音输入」、short_name 为「DeepSeek语音」、version 为 `1.1.0`、minimum_chrome_version 为 `109`；permissions 仅 `storage`、`offscreen`；host_permissions 仅 `https://chat.deepseek.com/*`、`https://iat-api.xfyun.cn/*`；content script 仅匹配 `https://chat.deepseek.com/*`；仅保留 options_ui（无冗余 options_page）。
-- [x] 全新安装首次打开设置页有「第一步：授权麦克风」卡片、状态徽标与授权按钮；未授权时点麦克风有专门引导并打开设置页；右键设置面板有权限状态行与「去授权 / 设置页」按钮（已通过本地自动化 e2e 验证与真实 Edge 真机复测）。
-- [x] 真实 Edge 真机复测 v1.1.0：重新加载扩展 → 设置页授权状态/按钮 → 录音并验证句首完整、文字实时流入 → 完成 / 取消 / 第二轮 / 右键设置（用户本人实测确认语音完整、无问题）。
+- [x] `extension/` 源码与 `dist/deepseek-voice-input-v2.1.0.zip` 一致（`测试/verify-pack.mjs` 统一版本号门禁逐文件比对 + SHA256 核对通过）；解压后 zip 根目录即 `manifest.json`。
+- [x] manifest 中 name 为「DeepSeek 语音输入」、short_name 为「DeepSeek语音」、version 为 `2.1.0`、minimum_chrome_version 为 `109`；permissions 仅 `storage`、`offscreen`；host_permissions 仅 `https://chat.deepseek.com/*`、`https://iat-api.xfyun.cn/*`；content script 仅匹配 `https://chat.deepseek.com/*`；仅保留 options_ui（无冗余 options_page）。
+- [x] 全新安装首次打开设置页有「第一步：授权麦克风」卡片、状态徽标与授权按钮；未授权时点麦克风有专门引导并打开设置页；右键设置面板有权限状态行与「去授权 / 设置页」按钮（已通过本地自动化 e2e 验证；v1.1.0 时期已完成真实 Edge 真机复测）。
+- [ ] v2.1.0 提交前建议在真实 Edge 做一次人工真机复测（录音完整、文字流入、完成 / 取消、右键设置）；自动化基线：无头 Edge 端到端 76 项、响应式 58 项、扩展单测 31 项、油猴单测 6 项、油猴 E2E 29 项全部通过。
 - [x] manifest `description`（商店只读的简短描述）已与第 2 节中文简短描述逐字一致；若日后改文案，改 manifest 后重新打包。
 - [x] 包内无远程脚本、无外部 CDN 引用、无 eval / 远程 Wasm。
-- [x] 本机 Edge 开发人员模式实测通过：加载扩展 → 填密钥 → 测试连接 → 录音 → 文字流入 → 完成定稿；取消 / Esc 还原正常；自动发送开关可用。
-- [x] 徽标 300×300 PNG 已制作（`预览/icon-300x300.png`）；四张截图均为 1280×800 PNG（`预览/`），单张小于 1 MB，图片无真实密钥、账号与隐私内容。
-- [x] 隐私政策 URL 可公开访问：`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`（新仓库已推送 `main` 分支根目录 `PRIVACY.md`）。
+- [x] 本机 Edge 开发人员模式实测通过（v1.1.0 时期记录）：加载扩展 → 填密钥 → 测试连接 → 录音 → 文字流入 → 完成定稿；取消 / Esc 还原正常；自动发送开关可用。
+- [x] 徽标 300×300 PNG 已制作（`预览/icon-300x300.png`）；四张截图均为 1280×800 PNG（`预览/`，v2.1.0 重新生成），单张小于 1 MB，图片无真实密钥、账号与隐私内容。
+- [x] 隐私政策 URL 可公开访问：`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`（注：本地仓库领先远端 `main`，推送到 GitHub 后线上才是当前版本；本次发布按要求仅本地提交、未推送）。
 - [ ] 商店一览双语填写完整：名称、简短描述、详细描述、徽标、截图、类别、搜索词。
 - [ ] Privacy 页面：单一目的说明、五条权限理由（storage / offscreen / 麦克风权限 / 两条 host）、Remote code = No、数据类别全不勾选、三项认证声明、隐私政策 URL。
 - [ ] 一览文案不含 DeepSeek / 讯飞商标侵权表述，保留「非官方出品」免责说明；不出现「已上架 / 已审核通过」字样。

@@ -1,10 +1,10 @@
 # 隐私政策 / Privacy Policy
 
-**生效日期 / Effective date：** 2027-01-01
+**生效日期 / Effective date：** 2027-01-02
 
 ## 中文版
 
-本隐私政策适用于「DeepSeek 语音输入」浏览器扩展（Manifest V3，v1.1.0）及其对应的 Tampermonkey 油猴脚本版本。
+本隐私政策适用于「DeepSeek 语音输入」浏览器扩展（Manifest V3，v2.1.0）及其对应的 Tampermonkey 油猴脚本版本（v2.1.0，两者统一版本号）。
 
 ### 1. 我们不收集个人数据
 
@@ -56,7 +56,7 @@
 
 ## English Version
 
-This privacy policy applies to the "DeepSeek Voice Input" browser extension (Manifest V3, v1.1.0) and its Tampermonkey userscript counterpart.
+This privacy policy applies to the "DeepSeek Voice Input" browser extension (Manifest V3, v2.1.0) and its Tampermonkey userscript counterpart (v2.1.0, unified version number for both).
 
 ### 1. We do not collect personal data
 

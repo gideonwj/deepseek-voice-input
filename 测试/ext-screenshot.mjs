@@ -1,5 +1,5 @@
-// 生成 v1.1.0 扩展版界面预览/商店截图：独立临时 profile + 无头 Edge + 本地 mock 页面/讯飞服务。
-// 输出到 预览/：三张 DeepSeek 页面截图 + 一张设置页「授权麦克风」截图（均为 1280×800 PNG）。
+// 生成扩展版界面预览/商店截图：独立临时 profile + 无头 Edge + 本地 mock 页面/讯飞服务。
+// 输出到 预览/：三张 DeepSeek 页面截图 + 一张设置页「授权麦克风」截图（均为 1280×800 PNG，版本号随 manifest.version）。
 // 用法：在 测试 目录执行 node ext-screenshot.mjs
 import http from 'node:http';
 import fs from 'node:fs';
@@ -13,6 +13,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const extSrcDir = path.join(root, 'extension');
 const previewPagePath = path.join(here, 'ext-preview-page.html');
+const EXPECTED_VERSION_LABEL = 'v' + JSON.parse(fs.readFileSync(path.join(extSrcDir, 'manifest.json'), 'utf8')).version;
 const outDir = path.join(root, '预览');
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -300,7 +301,7 @@ try {
   for (let i = 0; i < 60; i++) {
     const ver = await driver.evalJs('opt', 'document.getElementById("version") ? document.getElementById("version").textContent : ""');
     const st = await driver.evalJs('opt', 'document.getElementById("mic-status") ? document.getElementById("mic-status").textContent : ""');
-    if (ver === 'v1.1.0' && st && !st.includes('检测中')) break;
+    if (ver === EXPECTED_VERSION_LABEL && st && !st.includes('检测中')) break;
     await sleep(150);
   }
   const before = await driver.evalJs('opt', `(() => ({

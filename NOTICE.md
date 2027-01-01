@@ -39,7 +39,7 @@ DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google
 
 ## 四、历史构建包
 
-`dist/` 下的 `deepseek-voice-input-v1.0.0.zip`、`deepseek-voice-input-v1.1.0.zip` 为分层许可生效前构建的历史二进制发布包，其内嵌的 LICENSE / NOTICE 为当时版本；自本文件生效后产出的新发布包，按「代码 Apache-2.0 + 文档与预览素材 CC BY 4.0」的当前分层许可发布。
+`dist/` 下的 `deepseek-voice-input-v1.0.0.zip`、`deepseek-voice-input-v1.1.0.zip` 为分层许可生效前构建的历史二进制发布包，其内嵌的 LICENSE / NOTICE 为当时版本；自本文件生效后产出的新发布包——包括当前统一版本发布包 **`deepseek-voice-input-v2.1.0.zip`**（扩展与油猴脚本统一版本号 v2.1.0，2027-01-02）——按「代码 Apache-2.0 + 文档与预览素材 CC BY 4.0」的当前分层许可发布；许可全文与署名要求见仓库根目录 `LICENSE`、`LICENSE-DOCS.md` 与本文件。
 
 ## 五、关于 GitHub 许可识别
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         DeepSeek 网页版 · 讯飞语音输入
 // @namespace    gideonwj.deepseek-voice-input
-// @version      2.0.0
+// @version      2.1.0
 // @description  在 chat.deepseek.com 增加麦克风按钮：调用科大讯飞「语音听写（流式版）」实时把说话转成文字并填入输入框（不自动发送，可修改后发送）
 // @author       Gideon Wang (gideonwj)
 // @match        https://chat.deepseek.com/*
@@ -21,7 +21,7 @@
    * 第一部分：与 DOM 无关的纯逻辑（可被 Node 单独导入做单元测试）
    * ===================================================================== */
 
-  const VERSION = '2.0.0';
+  const VERSION = '2.1.0';
   const IAT_HOST = 'iat-api.xfyun.cn';
   const IAT_PATH = '/v2/iat';
   const IAT_ENDPOINT = 'wss://iat-api.xfyun.cn/v2/iat';

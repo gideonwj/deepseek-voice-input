@@ -15,6 +15,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const extSrcDir = path.join(here, '..', 'extension');
 const testPagePath = path.join(here, 'ext-test-page.html');
+const EXPECTED_VERSION = JSON.parse(fs.readFileSync(path.join(extSrcDir, 'manifest.json'), 'utf8')).version;
 
 const EXPECTED_OK = '你好，世界。这是讯飞';
 const EXPECTED_SILENT = '静默测试，服务端自动结束';
@@ -662,11 +663,11 @@ async function runOptionsMode() {
     const manName = await driver.evalJs('chrome.runtime.getManifest().name', 'sw');
     check('options', 'manifest name 为「DeepSeek 语音输入」', manName === 'DeepSeek 语音输入', manName);
     const man = await driver.evalJs('(() => { const m = chrome.runtime.getManifest(); return { version: m.version, short_name: m.short_name, minChrome: m.minimum_chrome_version, hasOptionsPage: !!m.options_page, hasOptionsUi: !!(m.options_ui && m.options_ui.page === "options.html") }; })()', 'sw');
-    check('options', 'manifest v1.1.0：version=1.1.0、short_name≤12 字符、minimum_chrome_version=109、仅保留 options_ui（无冗余 options_page）',
-      !!man && man.version === '1.1.0' && typeof man.short_name === 'string' && man.short_name.length > 0 && man.short_name.length <= 12 && man.minChrome === '109' && man.hasOptionsPage === false && man.hasOptionsUi === true,
+    check('options', `manifest v${EXPECTED_VERSION}：version=${EXPECTED_VERSION}、short_name≤12 字符、minimum_chrome_version=109、仅保留 options_ui（无冗余 options_page）`,
+      !!man && man.version === EXPECTED_VERSION && typeof man.short_name === 'string' && man.short_name.length > 0 && man.short_name.length <= 12 && man.minChrome === '109' && man.hasOptionsPage === false && man.hasOptionsUi === true,
       man);
     const verText = await driver.evalJs('document.getElementById("version").textContent');
-    check('options', '设置页版本号显示 v1.1.0', verText === 'v1.1.0', verText);
+    check('options', `设置页版本号显示 v${EXPECTED_VERSION}`, verText === 'v' + EXPECTED_VERSION, verText);
 
     // v1.1.0：首次打开设置页就有「第一步：授权麦克风」卡片、状态徽标、按钮；点按钮用可见页 getUserMedia 申请并立即释放音轨
     const micCard = await driver.evalJs(`(() => ({

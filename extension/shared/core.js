@@ -14,7 +14,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '1.1.0';
+  const VERSION = '2.1.0';
   const IAT_HOST = 'iat-api.xfyun.cn';
   const IAT_PATH = '/v2/iat';
   const IAT_ENDPOINT = 'wss://iat-api.xfyun.cn/v2/iat';
