@@ -1,0 +1,13 @@
+# ===== 本地依赖与第三方站点快照（不入库） =====
+node_modules/
+测试/node_modules/
+测试/deepseek-live-snapshot.html
+测试/deepseek-live-snapshot_files/
+
+# ===== 浏览器下载到本地的第三方资源（.下载 后缀） =====
+*.下载
+
+# ===== 系统 / 编辑器临时文件 =====
+.DS_Store
+Thumbs.db
+*.swp
