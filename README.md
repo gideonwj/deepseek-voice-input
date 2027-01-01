@@ -10,7 +10,8 @@
   <img src="https://img.shields.io/badge/version-v1.1.0-4d6bfe?style=flat-square" alt="version v1.1.0">
   <img src="https://img.shields.io/badge/Manifest-V3-2ea44f?style=flat-square" alt="Manifest V3">
   <img src="https://img.shields.io/badge/Edge%20%7C%20Chrome-supported-0ea5e9?style=flat-square" alt="Edge / Chrome">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-f59e0b?style=flat-square" alt="License CC BY-NC-SA 4.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Code%20License-Apache--2.0-blue?style=flat-square" alt="Code License Apache-2.0"></a>
+  <a href="LICENSE-DOCS.md"><img src="https://img.shields.io/badge/Docs%20%26%20Media-CC%20BY%204.0-f59e0b?style=flat-square" alt="Docs & Media License CC BY 4.0"></a>
 </p>
 
 <p align="center">
@@ -181,40 +182,49 @@ DeepSeek语音输入/
 ├── 使用说明-油猴版.md                  # 油猴版详细说明
 ├── README.md                           # 本文件
 ├── PRIVACY.md                          # 隐私政策（中英双语）
-├── LICENSE                             # CC BY-NC-SA 4.0 官方法律文本
-└── NOTICE.md                           # 许可证中文补充说明（范围 / 商用授权 / 第三方声明）
+├── LICENSE                             # Apache License 2.0 全文（代码：extension/、deepseek-voice.user.js、测试/ 脚本）
+├── LICENSE-DOCS.md                     # CC BY 4.0 适用范围与署名要求（文档与预览素材）
+└── NOTICE.md                           # 分层许可说明与第三方声明
 ```
 
 ## 开发与测试
 
-测试脚本位于 `测试/` 目录，需要本机装有 Node.js。
+测试脚本位于 `测试/` 目录，需要本机装有 Node.js。Windows（无头 Edge）与 Linux（Chromium）均可运行，可用环境变量 `DSV_BROWSER` 指定浏览器可执行文件路径（不设时 Windows 依次查找 Edge，Linux 依次查找 `chromium` / `chromium-browser` / `google-chrome` / `google-chrome-stable`）。
 
 ```powershell
 # 进入测试目录，首次运行先安装依赖（ws）
 cd 测试
 npm install
 
-# 语法检查（扩展 5 个 js + 油猴脚本）
+# 语法检查（扩展 7 个 js + 油猴脚本）
 node --check ../extension/background.js
 node --check ../extension/offscreen.js
 node --check ../extension/options.js
 node --check ../extension/shared/core.js
+node --check ../extension/shared/selectors.js
+node --check ../extension/shared/layout.js
 node --check ../extension/content/content.js
 node --check ../deepseek-voice.user.js
 
 # 油猴脚本离线单元测试（6 项）：HMAC-SHA256 签名、鉴权 URL、重采样、PCM 编码、结果拼接、错误码映射
 node unit-test.mjs
 
-# 油猴脚本端到端测试（29 项）：无头 Edge 加载 ui-tail.js + test-page.html，走本地 mock 讯飞服务
+# 油猴脚本端到端测试（29 项）：无头浏览器加载 ui-tail.js + test-page.html，走本地 mock 讯飞服务
 node e2e-test.mjs
 
-# 扩展共享逻辑离线单元测试（10 项，extension/shared/core.js）：含麦克风错误归类与中文引导文案
+# 扩展离线单元测试（31 项）：core 签名/错误归类 + selectors 选择器策略 + layout 设备形态/锚点矩阵
 node ext-unit-test.mjs
 
-# 扩展端到端测试（76 项）：无头 Edge 解压加载 MV3 扩展 + 本地 mock 讯飞 WebSocket，
+# 扩展端到端测试（76 项）：无头浏览器解压加载 MV3 扩展 + 本地 mock 讯飞 WebSocket，
 # 覆盖 ok / silent / error / robust（用户改字与输入框被替换）/ autosendok / autosendfail（自动发送不谎报）/
 # lifecycle（pagehide 与关标签释放麦克风）/ slowhs（握手中取消清理）/ options（授权按钮 + 保存 + 测试连接 + manifest 校验）
 node ext-e2e-test.mjs
+
+# 移动端 / 平板 / 折叠屏响应式矩阵测试（58 条断言，9 档设备 + 折叠跃迁 + 软键盘可视区）
+node ext-responsive-test.mjs
+
+# 打包一致性 + 许可证一致性校验（manifest / 白名单 / 加载顺序 / 权限基线 / 分层许可）
+node verify-pack.mjs
 
 # 重新打包扩展（生成 dist/deepseek-voice-input-v1.1.0.zip 并更新 dist/SHA256.txt）
 pwsh -File ext-pack.ps1
@@ -223,9 +233,11 @@ pwsh -File ext-pack.ps1
 node ext-screenshot.mjs
 
 # 真机校验（可选）：用真实讯飞密钥走同一套鉴权与分帧协议做一次真实识别
-# 密钥仅经环境变量传入，不落盘
+# 密钥仅经环境变量传入，不落盘；真实密钥与真实登录态只在本机或由本人执行，不上传、不进仓库
 # XFY_APPID=... XFY_APIKEY=... XFY_APISECRET=... node real-xfyun-check.mjs <wav 文件> [zh_cn|en_us]
 ```
+
+Linux / 云主机示例：`DSV_BROWSER=/usr/local/bin/chromium node ext-e2e-test.mjs`（`e2e-test.mjs`、`ext-responsive-test.mjs` 同理）。
 
 ## 免责声明
 
@@ -235,26 +247,27 @@ node ext-screenshot.mjs
 
 ## 许可证与声明
 
-本项目采用 **[CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享 4.0 国际）](LICENSE)** 许可协议（SPDX：`CC-BY-NC-SA-4.0`）。
+本项目采用**分层许可**（自 2027-01-01 起）：
 
-| 要素 | 含义 | 对本项目的要求 |
-| :---: | --- | --- |
-| **BY 署名** | 须注明原作者 | 注明作者 **Gideon Wang（gideonwj）**，附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)，并说明是否作过修改 |
-| **NC 非商业性使用** | 不得用于商业目的 | 禁止将本项目及其衍生作品用于商业用途；如需商用，须事先通过 [GitHub Issues](https://github.com/gideonwj/deepseek-voice-input/issues) 联系作者取得单独书面授权 |
-| **SA 相同方式共享** | 衍生作品须同协议发布 | 修改、改编或基于本项目创作的作品，必须以 CC BY-NC-SA 4.0 发布，并公开完整源代码 |
+| 范围 | 适用对象 | 许可 |
+| --- | --- | --- |
+| **代码** | `extension/**`（含 `extension/icons/**` 图标）、`deepseek-voice.user.js`、`测试/**` 下的 `.js` / `.mjs` / `.ps1` 与测试页面 `.html` | **[Apache License 2.0](LICENSE)**（SPDX：`Apache-2.0`） |
+| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`发布资料/**`、`docs/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **[CC BY 4.0](LICENSE-DOCS.md)**（SPDX：`CC-BY-4.0`） |
+| **第三方商标 / 服务** | DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey 等名称与商标 | 归各自权利人所有 |
+| **测试依赖** | `测试/` 目录使用的 `ws` | MIT（仅开发测试用，不进入扩展运行包） |
 
-- **许可范围**：除另有说明外，本仓库中由作者原创的扩展源码、油猴脚本、文档、图标与截图均适用本协议。
-- **第三方声明**：DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Tampermonkey 等名称、商标及相关服务归其各自权利人所有；本项目与上述公司/产品无隶属、合作或背书关系，相关服务的使用另受其各自服务条款约束。
-- **测试依赖**：`测试/` 目录使用的 `ws` 依赖按 MIT 许可证分发，仅用于开发测试，不包含在浏览器扩展运行包中。
-- **关于 GitHub 右侧栏的许可证标签**：GitHub 的自动许可证识别可能将 CC BY-NC-SA 4.0 显示为 `Other / NOASSERTION`，这是平台的识别限制，不影响本项目授权；请以 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md) 及官方原文为准。
+- **代码（Apache-2.0）**：可商用、可修改、可再分发；须保留版权与许可声明、注明修改；贡献者授予明确的专利许可。详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。
+- **文档与预览素材（CC BY 4.0）**：可复制、转载、改编与商用；须署名 **Gideon Wang（gideonwj）**、附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)与 [CC BY 4.0 许可链接](https://creativecommons.org/licenses/by/4.0/)，并说明是否作过修改。详见 [LICENSE-DOCS.md](LICENSE-DOCS.md)。
+- **第三方声明**：本项目与上述公司/产品无隶属、合作或背书关系，相关服务的使用另受其各自服务条款约束。
 
 Copyright (c) 2027 Gideon Wang (gideonwj)
 
-- 完整法律文本（CC 官方英文原文）：[LICENSE](LICENSE)
-- 中文补充说明（范围、商用授权、署名方式、第三方声明）：[NOTICE.md](NOTICE.md)
-- 官方中文译本：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.zh-hans>
-- 官方英文原文：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en>
-- 协议主页：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+- 代码许可全文（Apache License 2.0 官方英文原文）：[LICENSE](LICENSE)
+- 文档与预览素材许可声明（CC BY 4.0 范围与署名要求）：[LICENSE-DOCS.md](LICENSE-DOCS.md)
+- 分层许可说明与第三方声明（含历史构建包说明、D-1 溯源条款）：[NOTICE.md](NOTICE.md)
+- Apache License 2.0 官方页：<https://www.apache.org/licenses/LICENSE-2.0>
+- CC BY 4.0 协议主页：<https://creativecommons.org/licenses/by/4.0/>
+- CC BY 4.0 官方简体中文：<https://creativecommons.org/licenses/by/4.0/legalcode.zh-hans>
 
 ## 参考文件
 

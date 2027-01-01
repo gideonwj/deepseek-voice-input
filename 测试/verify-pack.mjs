@@ -172,15 +172,93 @@ expectEqual('optional_permissions', sortedArr(manifest.optional_permissions), []
 expectEqual('optional_host_permissions', sortedArr(manifest.optional_host_permissions), []);
 for (const cs of csList) expectEqual('content_scripts matches', sortedArr(cs.matches), EXPECTED_MATCHES);
 
+// ---- 7. 许可证一致性（分层许可：代码 Apache-2.0 / 文档与预览素材 CC BY 4.0） ----
+// 说明：旧许可关键词用拼接方式构造，避免校验脚本自身在仓库文本里留下旧字样。
+const licensePath = path.join(root, 'LICENSE');
+const licenseDocsPath = path.join(root, 'LICENSE-DOCS.md');
+const noticePath = path.join(root, 'NOTICE.md');
+const readmePath = path.join(root, 'README.md');
+
+const lic = fs.existsSync(licensePath) ? fs.readFileSync(licensePath, 'utf8') : '';
+const licDocs = fs.existsSync(licenseDocsPath) ? fs.readFileSync(licenseDocsPath, 'utf8') : '';
+const notice = fs.existsSync(noticePath) ? fs.readFileSync(noticePath, 'utf8') : '';
+const readme = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : '';
+
+if (!lic) bad('缺少 LICENSE');
+else {
+  for (const marker of [
+    'Apache License',
+    'Version 2.0, January 2004',
+    'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION',
+    'END OF TERMS AND CONDITIONS',
+  ]) {
+    if (!lic.includes(marker)) bad(`LICENSE 不是完整的 Apache License 2.0 文本（缺少「${marker}」）`);
+  }
+  if (/Creative Commons/.test(lic)) bad('LICENSE 混入了 Creative Commons 文本，根 LICENSE 应为纯 Apache-2.0 全文');
+}
+if (!licDocs) bad('缺少 LICENSE-DOCS.md（CC BY 4.0 范围声明）');
+else {
+  if (!/Creative Commons Attribution 4\.0 International|CC BY 4\.0/.test(licDocs)) bad('LICENSE-DOCS.md 未声明 CC BY 4.0');
+  if (!/creativecommons\.org\/licenses\/by\/4\.0/.test(licDocs)) bad('LICENSE-DOCS.md 缺少 CC BY 4.0 官方链接');
+  for (const s of ['extension/**', 'deepseek-voice.user.js', '测试/**', '预览/**', '发布资料/**']) {
+    if (!licDocs.includes(s)) bad(`LICENSE-DOCS.md 范围清单不完整（缺少「${s}」）`);
+  }
+  if (new RegExp('Non' + 'Commercial').test(licDocs)) bad('LICENSE-DOCS.md 不应包含非商业限制');
+}
+if (!notice) bad('缺少 NOTICE.md');
+else {
+  if (!/Apache/.test(notice) || !/CC BY 4\.0/.test(notice) || !/MIT/.test(notice)) bad('NOTICE.md 未同时写明 Apache-2.0 / CC BY 4.0 / 测试依赖 MIT');
+  if (!/第三方|商标/.test(notice)) bad('NOTICE.md 缺少第三方商标声明');
+  if (!/溯源|第三方代码/.test(notice)) bad('NOTICE.md 缺少「第三方代码溯源保留原署名与原许可」条款');
+}
+if (!readme) bad('缺少 README.md');
+else {
+  if (!/Apache--2\.0|Apache-2\.0|Apache%202\.0/.test(readme)) bad('README 缺少代码 Apache-2.0 许可说明/徽章');
+  if (!/CC%20BY%204\.0|CC BY 4\.0/.test(readme)) bad('README 缺少文档与预览素材 CC BY 4.0 许可说明/徽章');
+  if (!readme.includes('LICENSE-DOCS.md')) bad('README 未链接 LICENSE-DOCS.md');
+}
+
+// 全仓纯文本扫描：旧许可口径必须零残留（历史 zip 二进制、node_modules、.git 不参与）
+const FORBIDDEN = [
+  { name: '旧许可简称', re: new RegExp('CC[\\s_-]*BY[\\s_-]*' + 'N' + 'C(?:[\\s_-]*SA)?(?:[\\s_-]*4\\.[0-9])?', 'i') },
+  { name: '旧限制字样A', re: new RegExp('非商业' + '性使用') },
+  { name: '旧限制字样B', re: new RegExp('禁止' + '商用') },
+  { name: '旧限制字样C', re: new RegExp('书面' + '授权') },
+  { name: '未知许可标签', re: new RegExp('NOASSERT' + 'ION') },
+];
+const SCAN_EXT = new Set(['.md', '.txt', '.js', '.mjs', '.ps1', '.html', '.css', '.json', '.yml', '.yaml']);
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '预览']);
+const licenseHits = [];
+(function scanLicenseTexts(dir, rel) {
+  let ents;
+  try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+  for (const ent of ents) {
+    if (ent.name.startsWith('.')) continue;
+    const abs = path.join(dir, ent.name);
+    const relPath = rel ? `${rel}/${ent.name}` : ent.name;
+    if (ent.isDirectory()) { if (!SKIP_DIRS.has(ent.name)) scanLicenseTexts(abs, relPath); continue; }
+    const base = ent.name;
+    const isLicFile = base === 'LICENSE' || base === 'LICENSE-DOCS';
+    if (!isLicFile && !SCAN_EXT.has(path.extname(base).toLowerCase())) continue;
+    let text = '';
+    try { text = fs.readFileSync(abs, 'utf8'); } catch (e) { continue; }
+    for (const { name, re } of FORBIDDEN) {
+      if (re.test(text)) licenseHits.push(`${relPath}（${name}）`);
+    }
+  }
+})(root, '');
+if (licenseHits.length) bad('旧许可口径残留，请清理：' + licenseHits.join('；'));
+
 // ---- 输出 ----
 const perms = sortedArr(manifest.permissions);
 const hosts = sortedArr(manifest.host_permissions);
 console.log('引用文件数：' + referenced.size + '，白名单数：' + whitelist.size);
 console.log('content_scripts 顺序：' + jsList.join(' → '));
 console.log('权限：' + JSON.stringify(perms) + '  host：' + JSON.stringify(hosts));
+console.log('许可证：代码 Apache-2.0（LICENSE）｜文档与预览素材 CC BY 4.0（LICENSE-DOCS.md）｜旧口径残留 ' + licenseHits.length + ' 处');
 if (fail) {
   console.error('\n打包一致性校验未通过：');
   for (const p of problems) console.error('  ✗ ' + p);
   process.exit(1);
 }
-console.log('\n打包一致性校验通过：manifest / HTML / 打包白名单 / 加载顺序 / 权限基线 全部一致。');
+console.log('\n打包一致性校验通过：manifest / HTML / 打包白名单 / 加载顺序 / 权限基线 / 许可证一致性 全部一致。');

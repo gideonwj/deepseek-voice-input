@@ -1,23 +1,52 @@
-# 许可证补充说明 / NOTICE
+# 许可证与第三方声明 / NOTICE
 
-本项目（`deepseek-voice-input`）采用 **CC BY-NC-SA 4.0**（署名-非商业性使用-相同方式共享 4.0 国际，SPDX：`CC-BY-NC-SA-4.0`）许可协议。完整官方法律文本见 [LICENSE](LICENSE)；以下为便于理解的中文要点，不构成法律意见，如与官方文本有歧义，以官方英文原文为准。
+本项目（`deepseek-voice-input`）自 2027-01-01 起采用**分层许可**：**代码用 Apache License 2.0**，**文档与预览素材用 CC BY 4.0**。以下为便于理解的中文要点，不构成法律意见；如与官方文本有歧义，以官方原文为准。
 
 **Copyright (c) 2027 Gideon Wang (gideonwj)**
 
-## 许可要点
+## 一、分层许可范围
 
-1. **覆盖范围**：除另有说明外，本仓库中由作者原创的扩展源码、油猴脚本、文档、图标与截图均适用本协议。
-2. **禁止商用（NC）**：不得将本项目及其衍生作品用于任何商业用途；如确有商业使用需求，须事先通过仓库 [Issues](https://github.com/gideonwj/deepseek-voice-input/issues) 联系版权人取得单独书面授权。
-3. **相同方式共享（SA）**：修改、改编或基于本项目创作的作品，必须以相同协议（CC BY-NC-SA 4.0）开源发布，并公开完整源代码。
-4. **署名与修改说明（BY）**：使用或转载时须署名作者 Gideon Wang（gideonwj）、附原仓库链接（<https://github.com/gideonwj/deepseek-voice-input>）并说明是否作过修改。
-5. **第三方声明**：DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Tampermonkey 等名称、商标及相关服务归其各自权利人所有；本项目与上述公司/产品无隶属、合作或背书关系，相关网页与服务的使用另受其各自服务条款约束。
-6. **测试依赖**：`测试/` 目录使用的 `ws` 依赖按其 MIT 许可证分发，仅用于开发测试，不包含在浏览器扩展运行包中。
-7. **无担保**：本协议正文第 5 节按“现状”提供，不作任何明示或默示担保。
-8. **关于 GitHub 显示**：GitHub 的自动许可证识别可能将 CC BY-NC-SA 4.0 显示为 `Other / NOASSERTION`，这是平台识别限制，不影响本许可的效力；以 [LICENSE](LICENSE) 所附官方文本为准。
+| 范围 | 文件 / 目录 | 许可 | 全文 / 链接 |
+| --- | --- | --- | --- |
+| **代码** | `extension/**`（含 `extension/icons/**` 图标）、`deepseek-voice.user.js`、`测试/**` 下的 `.js` / `.mjs` / `.ps1` 及测试页面 `.html` | **Apache License 2.0**（SPDX：`Apache-2.0`） | [LICENSE](LICENSE) |
+| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`发布资料/**`、`docs/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **CC BY 4.0**（SPDX：`CC-BY-4.0`） | [LICENSE-DOCS.md](LICENSE-DOCS.md) |
+| **第三方商标 / 服务** | DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey 等名称、商标及相关服务 | 归各自权利人所有（见 §三） | 各权利人条款 |
+| **测试依赖** | `测试/` 目录使用的 `ws`（npm 包） | MIT | 见 `测试/node_modules/ws/LICENSE`；仅开发测试用，不进入扩展运行包 |
 
-## 官方文本
+## 二、许可要点
 
-- 完整法律文本：[LICENSE](LICENSE)
-- 官方中文译本：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.zh-hans>
-- 官方英文原文：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en>
-- 协议主页：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+### 2.1 代码（Apache License 2.0）
+
+1. 允许商用、修改、再分发与闭源集成；须**保留版权声明、许可文本与 NOTICE 中的相关声明**，并在修改过的文件中**注明已作修改**；
+2. 贡献者授予明确的专利权许可；若就本项目提起专利诉讼，相应专利许可终止；
+3. 按「现状」提供，不附带任何明示或默示担保（见 LICENSE 第 7、8 节）；
+4. 不再附带旧版 CC 许可中的非商业限制或相同方式共享要求，也不再需要另行取得商业使用授权。
+
+### 2.2 文档与预览素材（CC BY 4.0）
+
+1. 允许复制、转载、改编、翻译与商用；
+2. 须署名 **Gideon Wang（gideonwj）**、附[原仓库链接](https://github.com/gideonwj/deepseek-voice-input)与 [CC BY 4.0 许可链接](https://creativecommons.org/licenses/by/4.0/)，并说明是否作过修改；详见 [LICENSE-DOCS.md](LICENSE-DOCS.md)。
+
+### 2.3 署名与来源说明（D-1）
+
+- 本项目代码为独立实现，交互形态参考了主流语音输入产品的公开交互设计；作者在此声明不对第三方产品的界面设计主张权利。
+- 若后续溯源确认本项目包含任何第三方代码，将保留该作者的署名与原许可，并在本文件中单列说明，**不会用 Apache License 2.0 覆盖第三方原许可**。
+
+## 三、第三方声明
+
+DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey、Violentmonkey 等名称、商标及相关服务归其各自权利人所有；本项目与上述公司/产品无隶属、合作或背书关系，相关网页与服务的使用另受其各自服务条款约束。
+
+## 四、历史构建包
+
+`dist/` 下的 `deepseek-voice-input-v1.0.0.zip`、`deepseek-voice-input-v1.1.0.zip` 为分层许可生效前构建的历史二进制发布包，其内嵌的 LICENSE / NOTICE 为当时版本；自本文件生效后产出的新发布包，按「代码 Apache-2.0 + 文档与预览素材 CC BY 4.0」的当前分层许可发布。
+
+## 五、关于 GitHub 许可识别
+
+根目录 [LICENSE](LICENSE) 为标准 Apache License 2.0 全文，GitHub 会据此把仓库识别为 `Apache-2.0`；文档与预览素材的 CC BY 4.0 授权见 [LICENSE-DOCS.md](LICENSE-DOCS.md)，不在 GitHub 侧栏单独展示。
+
+## 六、官方文本
+
+- Apache License 2.0 官方文本（本仓库 [LICENSE](LICENSE) 即官方英文原文）：<https://www.apache.org/licenses/LICENSE-2.0>
+- CC BY 4.0 法律文本（英文）：<https://creativecommons.org/licenses/by/4.0/legalcode>
+- CC BY 4.0 法律文本（官方简体中文）：<https://creativecommons.org/licenses/by/4.0/legalcode.zh-hans>
+- CC BY 4.0 许可主页：<https://creativecommons.org/licenses/by/4.0/>
