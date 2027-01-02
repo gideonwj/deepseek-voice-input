@@ -369,4 +369,56 @@ await ok('更新检查常量齐全，DEFAULT_CONFIG 默认 theme=auto / updateCh
   assert.equal(us.UPDATE_MANIFEST_PATH, '/repos/gideonwj/deepseek-voice-input/contents/extension/manifest.json?ref=main');
 });
 
+// 20. captureStreamBaseline：从输入框类元素生成流式写入基准（光标区间 + 进入前快照）
+await ok('captureStreamBaseline 生成光标区间与 expected 文本快照，容错缺字段与反向区间', () => {
+  // 正常光标在中间：before/after 按光标切分，expected 为完整文本
+  const b = us.captureStreamBaseline({ value: '你好世界', selectionStart: 2, selectionEnd: 2 });
+  assert.equal(b.start, 2);
+  assert.equal(b.end, 2);
+  assert.equal(b.before, '你好');
+  assert.equal(b.after, '世界');
+  assert.equal(b.expected, '你好世界');
+
+  // 缺 selectionStart/End → 默认落到文本末尾
+  const tail = us.captureStreamBaseline({ value: 'abc' });
+  assert.equal(tail.start, 3);
+  assert.equal(tail.end, 3);
+  assert.equal(tail.before, 'abc');
+  assert.equal(tail.after, '');
+
+  // 反向区间 start > end → 夹到 end
+  const rev = us.captureStreamBaseline({ value: 'abcd', selectionStart: 3, selectionEnd: 1 });
+  assert.equal(rev.start, 1);
+  assert.equal(rev.end, 1);
+  assert.equal(rev.before, 'a');
+  assert.equal(rev.after, 'bcd');
+
+  // 空值安全
+  const empty = us.captureStreamBaseline({ value: '' });
+  assert.equal(empty.before, '');
+  assert.equal(empty.after, '');
+  assert.equal(empty.expected, '');
+});
+
+// 21. streamBaselineValid：节点存活且当前值与快照一致才算基准有效（对齐扩展 content.js）
+await ok('streamBaselineValid 校验节点存活与基准快照一致，中途改动/脱离/纯元素均判无效', () => {
+  const el = (value, connected = true) => ({ value, isConnected: connected });
+
+  // 基准有效：值一致且节点存活
+  assert.equal(us.streamBaselineValid({ expected: 'abc', plain: false }, el('abc')), true);
+
+  // 用户中途改过内容 → 当前值与快照不一致，无效
+  assert.equal(us.streamBaselineValid({ expected: 'abc', plain: false }, el('xyz')), false);
+
+  // 节点脱离 DOM → 无效
+  assert.equal(us.streamBaselineValid({ expected: 'abc', plain: false }, el('abc', false)), false);
+
+  // 纯元素（contenteditable 等）→ 无效
+  assert.equal(us.streamBaselineValid({ plain: true }, el('abc')), false);
+
+  // 空基准 / 空元素 → 无效
+  assert.equal(us.streamBaselineValid(null, el('abc')), false);
+  assert.equal(us.streamBaselineValid({ expected: 'abc', plain: false }, null), false);
+});
+
 console.log(`\n全部通过：${pass} 项`);

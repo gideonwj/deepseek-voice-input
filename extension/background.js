@@ -27,8 +27,19 @@ const UPDATE_ALARM_NAME = 'dsv-update-check';
 
 let offscreenCreating = null; // 仅用于并发去重；不缓存已完成的结果，离屏文档不存在时会自动重建
 let contentTabId = null; // 最近一次发起会话的页面标签（事件未带 tabId 时的兜底路由）
+// 测试连接请求：testId -> { resolver, timer }；超时未回包即清理，避免 sendResponse 闭包长期滞留
 const pendingTests = new Map();
+const PENDING_TEST_TIMEOUT_MS = 9000; // 覆盖 offscreen 建文档 + 8s 测试 WS 超时 + 余量
 let testSeq = 0;
+
+/** 回包后统一清理：删条目、清超时定时器、回传结果；已清理过的条目重复调用忽略 */
+function resolvePendingTest(testId, result) {
+  const entry = pendingTests.get(testId);
+  if (!entry) return;
+  pendingTests.delete(testId);
+  clearTimeout(entry.timer);
+  entry.resolver(result);
+}
 
 /* =====================================================================
  * 更新检查（chrome.alarms 每日周期 + 按需 force 检查；失败静默，不弹错误）
@@ -179,11 +190,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return;
     }
     if (msg.type === 'testResult') {
-      const resolver = pendingTests.get(msg.testId);
-      if (resolver) {
-        pendingTests.delete(msg.testId);
-        resolver(msg.result);
-      }
+      resolvePendingTest(msg.testId, msg.result);
       return;
     }
     return;
@@ -248,12 +255,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'dsv:test') {
     const testId = ++testSeq;
-    pendingTests.set(testId, sendResponse);
+    const timer = setTimeout(() => {
+      resolvePendingTest(testId, { ok: false, text: '测试连接超时：离屏文档未在规定时间内返回，请重试' });
+    }, PENDING_TEST_TIMEOUT_MS);
+    pendingTests.set(testId, { resolver: sendResponse, timer });
     ensureOffscreen()
       .then(() => relayToOffscreen({ type: 'offscreen:test', config: msg.config, testId }))
       .catch((e) => {
-        const resolver = pendingTests.get(testId);
-        if (resolver) { pendingTests.delete(testId); resolver({ ok: false, text: '扩展后台初始化失败：' + ((e && e.message) || e) }); }
+        resolvePendingTest(testId, { ok: false, text: '扩展后台初始化失败：' + ((e && e.message) || e) });
       });
     return true; // 异步 sendResponse
   }

@@ -27,6 +27,11 @@ const LOG = '[DSV offscreen]';
 
 let session = null;
 
+/** 终态会话完成事件投递后释放引用：仅当传入的就是当前会话才置空，避免新会话被旧会话的迟到回调清空 */
+function releaseSession(ended) {
+  if (session === ended) session = null;
+}
+
 function emit(event, payload, tabId) {
   try {
     const p = chrome.runtime.sendMessage({
@@ -179,7 +184,7 @@ class VoiceSession {
     });
     this.node.port.onmessage = (e) => {
       if (this.encoderDone || this.finished) return;
-      const f32 = new Float32Array(e.data.samples);
+      const f32 = new Float32Array(e.data.samples || []);
       const pcm = DSV.float32ToPcm16Bytes(f32, e.data.sampleRate || ctx.sampleRate);
       if (pcm.length) {
         this.chunks.push(pcm);
@@ -564,13 +569,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'offscreen:start') {
     if (session) { try { session.cancel(); } catch (e) { /* ignore */ } }
     const cfg = msg.config || {};
+    const ended = (s) => releaseSession(s);
     session = new VoiceSession(cfg, {
       onState: (phase) => emit('onState', { phase, t: Date.now() }, tabId),
       onPartial: (text) => emit('onPartial', { text, t: Date.now() }, tabId),
-      onFinal: (text, reason) => emit('onFinal', { text, reason, t: Date.now() }, tabId),
-      onEmpty: (reason) => emit('onEmpty', { reason, t: Date.now() }, tabId),
-      onError: (message, code) => emit('onError', { message, code: code || '', t: Date.now() }, tabId),
-      onCancelled: () => emit('onCancelled', { t: Date.now() }, tabId),
+      onFinal: (text, reason) => { emit('onFinal', { text, reason, t: Date.now() }, tabId); ended(session); },
+      onEmpty: (reason) => { emit('onEmpty', { reason, t: Date.now() }, tabId); ended(session); },
+      onError: (message, code) => { emit('onError', { message, code: code || '', t: Date.now() }, tabId); ended(session); },
+      onCancelled: () => { emit('onCancelled', { t: Date.now() }, tabId); ended(session); },
     }, tabId);
     session.start();
     return;
@@ -578,14 +584,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'offscreen:stop') {
     if (tabId != null && session && session.tabId !== tabId) return; // 不是该标签页的会话
-    if (!session || session.finished) { emit('onCancelled', {}, tabId); return; }
+    if (!session) return; // 无会话：无事件可补发
+    if (session.finished) return; // 终态会话不再补发取消事件，避免覆盖成功提示
     session.stop('user');
     return;
   }
 
   if (msg.type === 'offscreen:cancel') {
     if (tabId != null && session && session.tabId !== tabId) return; // 不是该标签页的会话
-    if (!session || session.finished) { emit('onCancelled', {}, tabId); return; }
+    if (!session) return; // 无会话：无事件可补发
+    if (session.finished) return; // 终态会话不再补发取消事件，避免覆盖成功提示
     session.cancel();
     return;
   }

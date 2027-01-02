@@ -253,7 +253,7 @@ await ok('架构门禁：offscreen 用 AudioWorkletNode，worklet 模块注册�
   assert.ok(wsrc.includes('registerProcessor'));
   assert.ok(wsrc.includes('dsv-pcm-capture'));
 
-  // user.js 侧门禁（待并行分支完成 AudioWorklet 迁移后自动生效）
+  // user.js 侧门禁：油猴端已迁移 AudioWorklet；若源码未含 worklet 标识则防御性 SKIP
   const ussrc = fs.readFileSync(path.join(here, '..', 'deepseek-voice.user.js'), 'utf8');
   if (ussrc.includes('AudioWorkletNode') || ussrc.includes('audioWorklet')) {
     assert.ok(!ussrc.includes('createScriptProcessor'));
