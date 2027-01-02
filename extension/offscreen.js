@@ -584,14 +584,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'offscreen:stop') {
     if (tabId != null && session && session.tabId !== tabId) return; // 不是该标签页的会话
-    if (!session || session.finished) { emit('onCancelled', {}, tabId); return; }
+    if (!session) return; // 无会话：无事件可补发
+    if (session.finished) return; // 终态会话不再补发取消事件，避免覆盖成功提示
     session.stop('user');
     return;
   }
 
   if (msg.type === 'offscreen:cancel') {
     if (tabId != null && session && session.tabId !== tabId) return; // 不是该标签页的会话
-    if (!session || session.finished) { emit('onCancelled', {}, tabId); return; }
+    if (!session) return; // 无会话：无事件可补发
+    if (session.finished) return; // 终态会话不再补发取消事件，避免覆盖成功提示
     session.cancel();
     return;
   }
