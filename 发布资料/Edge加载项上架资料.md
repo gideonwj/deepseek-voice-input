@@ -300,7 +300,7 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 3. **上传包（Packages）**：上传 `dist/deepseek-voice-input-v2.1.0.zip`；确认 zip 根目录直接是 `manifest.json`（manifest 内 name / version / permissions 与本材料一致，version 为 2.1.0，short_name 为「DeepSeek语音」，minimum_chrome_version 为 109）。
 4. **Availability（可用性）**：选择上架市场与可见性，保存并继续。
 5. **Properties（属性）**：类别选 Productivity；Website 填仓库 URL；Support contact 填 Issues URL；Mature content 不勾选；保存并继续。
-6. **Privacy（隐私）**：填写 Single Purpose Description；逐条填写第 4 节的权限理由（storage、offscreen、alarms、麦克风权限、三条 host 权限：chat.deepseek.com、iat-api.xfyun.cn、api.github.com）；Remote code 选 No；Data usage 全部不勾选并完成三项认证；填写隐私政策 URL（`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`，已随新仓库推送 `main` 生效）。
+6. **Privacy（隐私）**：填写 Single Purpose Description；逐条填写第 4 节的权限理由（storage、offscreen、alarms、麦克风权限、三条 host 权限：chat.deepseek.com、iat-api.xfyun.cn、api.github.com）；Remote code 选 No；Data usage 全部不勾选并完成三项认证；填写隐私政策 URL（`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`，以远端 `main` 线上版本为准）。
 7. **Store listings（商店一览）**：添加中文（简体）与 English (United States)；逐语言填写产品名称、简短描述、详细描述，上传 `预览/icon-300x300.png` 徽标与 `预览/` 四张 1280×800 截图，填搜索关键词；保存草稿。
 8. **提交审核**：在 Store listings / Submit 页面填写 Notes for certification（见第 8 节），点击 Publish / Submit 提交。审核结果与时长由 Microsoft 决定，期间不要对外声称「已上架」。
 
@@ -333,7 +333,7 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 - [x] 本机 Edge 开发人员模式实测通过（v1.1.0 时期历史记录）：加载扩展 → 填密钥 → 测试连接 → 录音 → 文字流入 → 完成定稿；取消 / Esc 还原正常；自动发送开关可用。
 - [x] 徽标 300×300 PNG 已制作（`预览/icon-300x300.png`）；截图规格为 1280×800 PNG：`预览/` 深色 4 张为真实 Edge + 真实 DeepSeek 页面实拍（43,500 / 38,849 / 195,315 / 164,596 B，可直接提审），浅色 4 张为本地渲染的浅色主题补充预览（不用于提审）；单张均小于 1 MB，图片无真实密钥、账号与隐私内容。
 - [x] 隐私政策与权限理由已写明密钥明文 JSON 存储、可读主体（同账户本机程序 / 脚本）与使用建议（专用设备、离席锁屏、定期轮换）。
-- [x] 隐私政策 URL 可公开访问：`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`（注：本地仓库领先远端 `main`，推送到 GitHub 后线上才是当前版本；本次发布按要求仅本地提交、未推送）。
+- [x] 隐私政策 URL 可公开访问：`https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md`（代码已推送至 GitHub `main`；提审前复核线上版本号 v2.1.0、生效日期 2027-01-02 与本地一致）。
 - [ ] 商店一览双语填写完整：名称、简短描述、详细描述、徽标、截图、类别、搜索词。
 - [ ] Privacy 页面：单一目的说明、七条权限理由（storage / offscreen / alarms / 麦克风权限 / 三条 host：chat.deepseek.com、iat-api.xfyun.cn、api.github.com）、Remote code = No、数据类别全不勾选、三项认证声明、隐私政策 URL。
 - [ ] 一览文案不含 DeepSeek / 讯飞商标侵权表述，保留「非官方出品」免责说明；不出现「已上架 / 已审核通过」字样。

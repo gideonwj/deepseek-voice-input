@@ -40,7 +40,7 @@
 本项目有两条**互相独立**的产品线：浏览器扩展（Manifest V3）与 Tampermonkey 油猴脚本。两者功能口径一致（主题档位、识别协议、更新判断规则相同），但代码各自实现、互不引用、互不依赖；安装方式、权限模型和存储位置也分别在各自章节说明，不要混为一谈。
 
 > **当前版本：** v2.1.0（扩展与油猴脚本统一版本号，非不兼容变更）｜ 更新时间 2027-01-02
-> **仓库状态：** 代码目前只在本地 `release/v2.1.0` 分支，**尚未推送到 GitHub**；线上下载链接、Issues 与仓库页面在推送后生效。
+> **仓库状态：** 代码已合入 `main` 并推送至 GitHub `main`；版本标签与发行包以 [Releases](https://github.com/gideonwj/deepseek-voice-input/releases) 页为准，仓库页面、Issues 与线上文档以 GitHub 远端 `main` 为准。
 > **商店状态：** Microsoft Edge 加载项商店尚未提交 / 审核；当前请按下文各形态的本地加载方式使用。
 
 ---
@@ -113,7 +113,7 @@ Manifest V3 扩展包，支持 Microsoft Edge、Google Chrome 及其他 Chromium
 4. 点「**加载解压缩的扩展**」，选择上面的 `extension/` 文件夹（解压 zip 后选解压出的文件夹）。
 5. 加载成功后工具栏出现本扩展图标；点击图标打开设置页。
 
-> 发行包下载：仓库推送并打 Release 后，入口为 Releases 页或 `releases/download/v2.1.0/deepseek-voice-input-v2.1.0.zip` 固定链接；**当前尚未推送，线上 zip 暂不可用**。本地包与校验值见 `dist/` 目录（[dist/SHA256.txt](dist/SHA256.txt)）。
+> 发行包下载：优先使用 [Releases](https://github.com/gideonwj/deepseek-voice-input/releases) 页对应版本的 zip 附件；仓库 `dist/` 目录同样保留 `deepseek-voice-input-v2.1.0.zip` 与校验值（[dist/SHA256.txt](dist/SHA256.txt)）。
 >
 > Microsoft Edge 加载项商店版本审核通过后，可直接在商店搜索安装；当前尚未提交 / 审核，请勿以商店链接为准。
 
@@ -137,7 +137,7 @@ Manifest V3 扩展包，支持 Microsoft Edge、Google Chrome 及其他 Chromium
 
 ### 更新检查（可选）
 
-后台 `chrome.alarms` 每 24 小时触发一次，安装（`onInstalled`）/ 启动（`onStartup`）后做首检；通过 GitHub 公开 API 读取仓库 `main` 的版本号与最新提交摘要，做版本 / 提交比对。有更新时在页面影子面板与扩展设置页显示非侵入横幅，提供「去更新」「本次忽略」「不再提示」。请求不含密钥、音频或聊天内容；失败静默；在设置页关闭后不再发起检查。仓库未推送前，远端比对暂不生效。
+后台 `chrome.alarms` 每 24 小时触发一次，安装（`onInstalled`）/ 启动（`onStartup`）后做首检；通过 GitHub 公开 API 读取仓库 `main` 的版本号与最新提交摘要，做版本 / 提交比对。有更新时在页面影子面板与扩展设置页显示非侵入横幅，提供「去更新」「本次忽略」「不再提示」。请求不含密钥、音频或聊天内容；失败静默；在设置页关闭后不再发起检查。比对对象为远端 `main` 的版本号与最新提交摘要。
 
 ### 扩展版测试
 
@@ -159,7 +159,7 @@ Manifest V3 扩展包，支持 Microsoft Edge、Google Chrome 及其他 Chromium
 2. 打开 Tampermonkey 面板 →「添加新脚本」，把仓库中的 `deepseek-voice.user.js` 全部内容粘贴进去并保存；或在管理器中导入该文件。
 3. 脚本仅在 `https://chat.deepseek.com/*` 生效；油猴版本不经过浏览器扩展机制，也不读取 `extension/` 目录下的任何文件。
 
-> 脚本文件同样会在仓库 Release 后作为附件提供；**当前尚未推送，线上脚本文件暂不可用**。本脚本为脚本内自检公开仓库的更新检查，未配置 Tampermonkey 原生自动更新通道（`@updateURL` / `@downloadURL`），属最小权限取舍。
+> 脚本文件随仓库 `main` 分发；Releases 页提供与版本标签对应的发行附件（以该页实际列出的文件为准）。本脚本为脚本内自检公开仓库的更新检查，未配置 Tampermonkey 原生自动更新通道（`@updateURL` / `@downloadURL`），属最小权限取舍。
 
 ### 元数据与权限
 
@@ -242,7 +242,7 @@ Manifest V3 扩展包，支持 Microsoft Edge、Google Chrome 及其他 Chromium
 
 ```
 DeepSeek语音输入/
-├── .github/workflows/ci.yml            # GitHub Actions CI（ubuntu 环境运行全量测试；尚未推送、云端尚未触发）
+├── .github/workflows/ci.yml            # GitHub Actions CI（ubuntu 环境运行全量测试；云端触发状态以 Actions 页为准）
 ├── docs/
 │   ├── 项目总说明.md                    # 仓库总览：定位、架构对照、版本与发布流程、测试总览
 │   ├── 扩展实现说明.md                   # MV3 扩展架构、权限、数据流与测试细节
@@ -253,7 +253,7 @@ DeepSeek语音输入/
 │   ├── shared/layout.js                # 面板与按钮布局度量、锚点与视口夹取
 │   ├── shared/pcm-worklet.js           # AudioWorklet PCM 采集处理器（dsv-pcm-capture）
 │   └── ...
-├── dist/                               # 打包产物与校验值（历史包留存；新包发布后改由 Release 附件分发）
+├── dist/                               # 打包产物与校验值（历史包留存；发布版本以 Release 附件分发）
 │   ├── deepseek-voice-input-v2.1.0.zip
 │   └── SHA256.txt
 ├── 发布资料/                           # 扩展版使用说明 / Edge 上架资料 / 提审清单 / 真实截图拍摄清单
@@ -304,7 +304,7 @@ node ext-screenshot.mjs
 - **Windows 本机（无头 Edge）：** 油猴单测 21/21、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 门禁通过；发行包 `deepseek-voice-input-v2.1.0.zip` 80,426 字节，SHA-256 `97fb12d275f9a2f1b26302baee3b25aca925cc313448012e7ef9ff7dc1c3b70f`。
 - **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过：油猴单测 21/21、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 通过；zip 字节数与 SHA-256 与 Windows 包一致。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
 - **真实页面与真实讯飞链路（Windows 本机 Edge）：** 扩展 v2.1.0 已在真实 Microsoft Edge + 登录态 `https://chat.deepseek.com` 页面完成录音、实时写词、完成定稿与右键设置面板实测，`真实截图/` 四张 1280×800 实拍已替换 `预览/` 深色 4 张并通过验收；真实讯飞链路用离线 TTS WAV（不经扬声器播放）+ 真实测试密钥完成验证（`real-xfyun-check.mjs` 握手 166 ms、19 字逐字一致；`real-link-benchmark.mjs` 扩展/油猴各 12 次全部拿到非空转写，扩展按键→首字 P50 1054 ms / P95 1149 ms，油猴 P50 1073 ms / P95 1105 ms），测试后已用非密钥占位符 CLEARED 覆盖扩展中三项密钥并保存，且删除本地测试密钥文件。真实链路统计属补充测量，不与 mock 前后对比混算。
-- **CI 状态：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发过。
+- **CI 状态：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试；GitHub Actions 云端触发与通过情况以仓库 Actions 页实际运行记录为准。
 
 **界面刷新监听实现：** 两端主刷新都不再使用每秒 `setInterval`，改为 `MutationObserver` + `ResizeObserver` + `IntersectionObserver` + `requestAnimationFrame` 合并刷新，并保留 5 秒低频兜底；页面隐藏时暂停，恢复可见后刷新；SPA 重挂载与内嵌按钮重挂保持有效。
 
@@ -314,6 +314,13 @@ node ext-screenshot.mjs
 - 识别功能依赖科大讯飞「语音听写（流式版）」接口，接口使用受[讯飞开放平台服务条款](https://www.xfyun.cn/doc/asr/voicedictation/API.html)约束；DeepSeek 网页版界面可能随版本更新而变化，本产品以页面实际 DOM 为准做适配。
 - 使用者自行承担密钥保管、额度消耗与使用行为的责任。
 
+## 参与贡献
+
+- [CONTRIBUTING.md](CONTRIBUTING.md)：开发环境、测试命令、分支与提交信息规范、Pull Request 流程。
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)：社区行为准则（Contributor Covenant 2.1）。
+- [SECURITY.md](SECURITY.md)：支持版本与安全漏洞私下报告渠道；请勿在公开 Issue 中披露未修复漏洞或任何密钥。
+- 提交问题时请使用仓库的 Issue 模板，并先阅读 [PRIVACY.md](PRIVACY.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 许可证与声明
 
 本项目采用**分层许可**（自 2027-01-01 起）：
@@ -321,7 +328,7 @@ node ext-screenshot.mjs
 | 范围 | 适用对象 | 许可 |
 | --- | --- | --- |
 | **代码** | `extension/**`（含 `extension/icons/**` 图标）、`deepseek-voice.user.js`、`测试/**` 下的 `.js` / `.mjs` / `.ps1` 与测试页面 `.html` | **[Apache License 2.0](LICENSE)**（SPDX：`Apache-2.0`） |
-| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`项目说明-审核与实现逻辑.md`、`docs/**`、`性能基准/**`（基准脚本输出、性能报告与前后对比数据）、`发布资料/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **[CC BY 4.0](LICENSE-DOCS.md)**（SPDX：`CC-BY-4.0`） |
+| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`CODE_OF_CONDUCT.md`、`CONTRIBUTING.md`、`SECURITY.md`、`使用说明-油猴版.md`、`项目说明-审核与实现逻辑.md`、`docs/**`、`.github/ISSUE_TEMPLATE/**`、`.github/pull_request_template.md`、`性能基准/**`（基准脚本输出、性能报告与前后对比数据）、`发布资料/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **[CC BY 4.0](LICENSE-DOCS.md)**（SPDX：`CC-BY-4.0`） |
 | **第三方商标 / 服务** | DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey 等名称与商标 | 归各自权利人所有 |
 | **测试依赖** | `测试/` 目录使用的 `ws` | MIT（仅开发测试用，不进入扩展运行包） |
 
@@ -345,6 +352,6 @@ Copyright (c) 2027 Gideon Wang (gideonwj)
 - [讯飞语音听写（流式版）WebAPI 文档](https://www.xfyun.cn/doc/asr/voicedictation/API.html)（访问日期 2027-01-02，HTTP 200）
 - [GitHub Docs · About the repository README file](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)（访问日期 2027-01-02，HTTP 200）
 - [GitHub Docs · Best practices for repositories](https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories)（访问日期 2027-01-02，HTTP 200）
-- 仓库地址：<https://github.com/gideonwj/deepseek-voice-input>（问题反馈：<https://github.com/gideonwj/deepseek-voice-input/issues>；隐私政策：<https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md>；以上线上地址在仓库推送后生效）
+- 仓库地址：<https://github.com/gideonwj/deepseek-voice-input>（问题反馈：<https://github.com/gideonwj/deepseek-voice-input/issues>；隐私政策：<https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md>）
 
 <h1 align="center">PS：我愛张芸菲 ❤️</h1>

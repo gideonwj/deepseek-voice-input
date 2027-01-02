@@ -6,7 +6,7 @@
 
 ## [Unreleased]
 
-尚无。仓库推送并打出首个 tag 之后，发布前的改动在此累积；已发布版本的内容不再回填改写（SemVer 规则 3）。
+尚无。后续发布前的改动在此累积；已发布版本的内容不再回填改写（SemVer 规则 3）。
 
 ## [2.1.0] - 2027-01-02
 
@@ -73,7 +73,7 @@
 - **真实页面与真实截图（Windows 本机 Edge）：** 扩展 v2.1.0 在真实 Microsoft Edge + 登录态 `https://chat.deepseek.com` 完成录音、实时写词、完成定稿、取消与右键设置面板实测；`真实截图/` 四张 1280×800 实拍已通过验收并替换 `预览/` 深色 4 张（SHA-256 记录见 `发布资料/真实截图拍摄清单-v2.1.0.md` §6.3），商店提审可用。
 - **真实讯飞链路（补充统计，不并入 mock 前后对比）：** `real-xfyun-check.mjs` 用系统离线 TTS WAV（22050 Hz，4.72 s，只写文件不播放）+ 真实测试密钥完成识别，握手 166 ms，返回「你好，今天天气真不错，我们出去走走吧。」19 字逐字一致。新增 `测试/real-link-benchmark.mjs`：无头 Edge 通过 `--use-file-for-fake-audio-capture` 输入离线 WAV，扩展经临时副本 + `chrome.storage` 注入、油猴经 `window.__DSV_BENCH_REAL_CFG` 注入真实配置，各跑 12 次，全部 12/12 非空转写；扩展按键→首字文本 P50 1054 ms / P95 1149 ms、完成→末字 P50 232 ms / P95 311 ms、完成→空闲 P50 234 ms / P95 315 ms；油猴按键→首字 P50 1073 ms / P95 1105 ms、完成→末字 P50 159 ms / P95 354 ms、完成→空闲 P50 162 ms / P95 357 ms。数据见 `性能基准/真实链路-优化后-Windows.json/.log`。
 - **测试密钥处理：** 真实链路统计与真机验收完成后，已用非密钥占位符 CLEARED 覆盖 Edge 扩展设置页三项密钥并保存（界面不允许空值保存），且已删除本地测试密钥文件；仓库、日志与 JSON 均不含密钥原文。
-- **CI 与预览：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发。Linux 字体渲染字节数与 Windows 不同，浅色补充预览以 Windows 产物为准；Linux 云主机未使用真实讯飞密钥。
+- **CI 与预览：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试；GitHub Actions 云端触发与通过情况以仓库 Actions 页实际运行记录为准。Linux 字体渲染字节数与 Windows 不同，浅色补充预览以 Windows 产物为准；Linux 云主机未使用真实讯飞密钥。
 - 真机真实页面录音与商店实拍截图已完成，详见根目录 `项目说明-审核与实现逻辑.md` 的边界说明；macOS 尚未实测，商店尚未提交。
 
 ## [2.0.0]（油猴脚本） - 2027-01-01
@@ -100,4 +100,4 @@
 
 ---
 
-> Compare 链接：首个版本 tag 打出后，按 Keep a Changelog 惯例在章节标题下补 `上一 tag...本 tag` 的 GitHub 差异区间链接；本仓库目前尚未推送、无任何 tag，暂不填写可点链接。
+> Compare 链接：v2.1.0 为本仓库首个发布 tag，没有更早版本可比较；后续版本发布时按 Keep a Changelog 惯例补齐 `上一 tag...本 tag` 的区间链接。

@@ -39,7 +39,7 @@
 - **失败处理**：网络请求失败或解析失败时静默跳过，不影响语音输入功能。
 - **控制方式**：更新检查默认可在设置中关闭；关闭后不再访问 `api.github.com`，相关开关与已忽略提交记录仍保存在本机。可随时在扩展设置页 / 油猴设置面板重新勾选「启用每日更新检查」恢复。
 
-> 说明：远端仓库目前尚未推送至 GitHub `main`；上述更新检查逻辑在代码随版本推送、远端 `main` 存在后才会正常生效。
+> 说明：仓库代码已推送至 GitHub `main`；上述更新检查通过 GitHub 公开 API 读取远端 `main` 的版本号与最新提交摘要做比对。
 
 ### 4. 权限用途
 
@@ -124,7 +124,7 @@ The product provides an optional daily update check that compares the latest ver
 - **Failure handling**: a failed or unparseable network request is skipped silently and does not affect the voice input feature.
 - **Control**: the update check can be turned off in settings; when off, it no longer accesses `api.github.com`, while the toggle state and ignored-commit records stay on your device. You can re-enable "Enable daily update check" at any time in the extension options page or the userscript settings panel.
 
-> Note: the remote repository has not yet been pushed to GitHub `main`; the update check takes effect once the code is released and a remote `main` exists.
+> Note: the code has been pushed to GitHub `main`; the update check compares the version and latest commit summary on the remote `main` via the public GitHub API.
 
 ### 4. Permissions and their uses
 
