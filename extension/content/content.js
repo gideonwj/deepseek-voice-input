@@ -1520,8 +1520,6 @@ async function init() {
     }
   });
 
-  window.addEventListener('resize', () => scheduleRefresh(), { passive: true });
-
   /* ---------- 挂载 & 首次主动刷新（不等兜底定时器） ---------- */
   refreshLayoutState();
   document.documentElement.appendChild(host);
