@@ -71,7 +71,7 @@
 
 ## 界面预览
 
-两端各自独立实现界面，视觉契约与档位行为一致。下面深色、浅色两套预览均为 v2.1.0 在独立临时 profile + 本地模拟 DeepSeek 页面中截取（1280×800，单张均小于 100 KB），示例密钥为演示占位值，不含真实账号或密钥。
+两端各自独立实现界面，视觉契约与档位行为一致。下面深色 4 张为 v2.1.0 在真实 Microsoft Edge + 登录态 `https://chat.deepseek.com` 页面上的实拍（1280×800，单张均小于 1 MB，可直接用于 Edge 商店提审），浅色 4 张为本地渲染的浅色主题界面预览（仅作主题对照，不用于提审）；截图中的密钥输入框均为密码圆点，不含真实密钥、账号或聊天内容。
 
 ### 深色主题
 
@@ -95,7 +95,7 @@
   <sub>商店徽标：300×300 PNG，透明圆角</sub>
 </p>
 
-> 以上截图由本地模拟页与无头浏览器生成，**不是真实 DeepSeek 页面实拍**，不能直接用于商店提审；真实页面实拍清单见 [发布资料/真实截图拍摄清单-v2.1.0.md](发布资料/真实截图拍摄清单-v2.1.0.md)。
+> 深色 4 张为真实 Edge + 真实 DeepSeek 页面实拍，拍摄清单与验收记录见 [发布资料/真实截图拍摄清单-v2.1.0.md](发布资料/真实截图拍摄清单-v2.1.0.md)；浅色 4 张仍由无头浏览器在本地模拟页渲染，仅作浅色主题界面参考，不作为商店提审截图。
 
 ---
 
@@ -291,7 +291,7 @@ node ext-responsive-test.mjs
 node verify-pack.mjs
 # 重新打包扩展（生成 dist/deepseek-voice-input-v2.1.0.zip 并更新 SHA256.txt）
 pwsh -File ext-pack.ps1
-# 重新生成 预览/ 中的 v2.1.0 界面截图
+# 重新生成自动化界面预览（写到 测试输出/自动截图/，不覆盖 预览/ 中已验收的真实商店截图）
 node ext-screenshot.mjs
 ```
 
@@ -299,7 +299,7 @@ node ext-screenshot.mjs
 
 - **Windows 本机（无头 Edge）：** 油猴单测 19/19、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 门禁通过；发行包 `deepseek-voice-input-v2.1.0.zip` 79,914 字节，SHA-256 `eb524e0b17bf661dabeda73add9d802b523d3071052d7c1d6d7df54ebbb6e879`。
 - **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过：油猴单测 19/19、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 通过；zip 字节数与 SHA-256 与 Windows 包一致。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
-- **真实页面核验（云主机 Chromium）：** 打开 `https://chat.deepseek.com/` 后 302 跳转 `/sign_in`，页面标题 `DeepSeek - Into the Unknown`，内容脚本已加载、`#dsv-root` 已挂载；登录页没有聊天输入框（textarea / contenteditable 数量为 0），因此内联麦克风未挂载。本次未登录、未使用真实讯飞密钥识别，真机登录后全流程录音 / 写词 / 取消 / 自动发送仍待本地真机完成。
+- **真实页面与真实讯飞链路（Windows 本机 Edge）：** 扩展 v2.1.0 已在真实 Microsoft Edge + 登录态 `https://chat.deepseek.com` 页面完成录音、实时写词、完成定稿与右键设置面板实测，`真实截图/` 四张 1280×800 实拍已替换 `预览/` 深色 4 张并通过验收；真实讯飞链路用离线 TTS WAV（不经扬声器播放）+ 真实测试密钥完成验证（`real-xfyun-check.mjs` 握手 166 ms、19 字逐字一致；`real-link-benchmark.mjs` 扩展/油猴各 12 次全部拿到非空转写，扩展按键→首字 P50 1054 ms / P95 1149 ms，油猴 P50 1073 ms / P95 1105 ms），测试后已用非密钥占位符 CLEARED 覆盖扩展中三项密钥并保存，且删除本地测试密钥文件。真实链路统计属补充测量，不与 mock 前后对比混算。
 - **CI 状态：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发过。
 
 **界面刷新监听实现：** 两端主刷新都不再使用每秒 `setInterval`，改为 `MutationObserver` + `ResizeObserver` + `IntersectionObserver` + `requestAnimationFrame` 合并刷新，并保留 5 秒低频兜底；页面隐藏时暂停，恢复可见后刷新；SPA 重挂载与内嵌按钮重挂保持有效。

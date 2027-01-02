@@ -27,7 +27,7 @@
 ### 变更
 
 - 【工程】版本号统一为 `2.1.0`，并在 `extension/manifest.json`、`extension/shared/core.js`、`deepseek-voice.user.js`（`@version` 与 `const VERSION`）、`extension/options.html`、`测试/ext-pack.ps1`、各测试脚本与发布文档中保持一致；由 `测试/verify-pack.mjs` 门禁逐项比对。
-- 【工程】预览截图（`预览/` 深色 4 张 + 浅色 4 张，1280×800 PNG）按 v2.1.0 重新生成；`发布资料/Edge加载项上架资料.md` 素材尺寸 / 大小表同步更新。
+- 【工程】预览截图按 v2.1.0 收尾：`预览/` 深色 4 张已替换为真实 Edge + 登录态 `https://chat.deepseek.com` 实拍（1280×800，43,500 / 38,849 / 195,315 / 164,596 B，已通过验收，可直接提审）；浅色 4 张保留为浅色主题补充预览（不用于提审）；`发布资料/Edge加载项上架资料.md` 素材表同步更新。`测试/ext-screenshot.mjs` 自动输出改到 `测试输出/自动截图/`，避免覆盖实拍。
 - 【工程】`dist/` 新增 `deepseek-voice-input-v2.1.0.zip` 并更新 `dist/SHA256.txt`；`v1.1.0.zip`、`v1.0.0.zip` 保留为历史包。
 - 【工程】分层许可自 2027-01-01 起生效：代码 Apache-2.0，文档与预览素材 CC BY 4.0（详见 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`）；v2.1.0 为该分层许可下的首个统一版本发布包。
 - 【工程】E2E / 截图脚本改为跨平台（Windows / macOS / Linux）：环境变量 `DSV_BROWSER` 可指定 Chromium / Chrome for Testing / Chrome / Edge；新增 `测试/browser-utils.mjs` 统一浏览器探测与进程结束逻辑。
@@ -62,9 +62,11 @@
 
 - **Windows 本机（无头 Edge）：** 上表全部计数通过。发行包 `dist/deepseek-voice-input-v2.1.0.zip`，79,914 字节，SHA-256 `eb524e0b17bf661dabeda73add9d802b523d3071052d7c1d6d7df54ebbb6e879`。
 - **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过，计数与上表一致；`verify-pack.mjs` 通过，zip 字节数与 SHA-256 与 Windows 包一致。油猴 E2E 在 Linux 首次运行曾因刷新后沿用旧麦克风坐标导致右键未打开面板，已修正为刷新后重取麦克风坐标，重跑全过。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
-- **真实页面核验（云主机 Chromium）：** 打开 `https://chat.deepseek.com/` 后 302 跳转 `/sign_in`，页面标题 `DeepSeek - Into the Unknown`，内容脚本已加载、`#dsv-root` 已挂载；登录页无聊天输入框（textarea / contenteditable 数量为 0），内联麦克风未挂载。本次未登录、未使用真实讯飞密钥识别，真机登录后全流程录音 / 写词 / 取消 / 自动发送仍待本地真机完成。
-- **CI 与预览：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发。Linux 字体渲染字节数与 Windows 不同，仓库 `预览/` 截图仍以 Windows 产物为准，未混入 Linux 截图大小。
-- 真机真实页面录音、真实密钥识别与商店实拍截图尚未完成，详见根目录 `项目说明-审核与实现逻辑.md` 的未实施边界。
+- **真实页面与真实截图（Windows 本机 Edge）：** 扩展 v2.1.0 在真实 Microsoft Edge + 登录态 `https://chat.deepseek.com` 完成录音、实时写词、完成定稿、取消与右键设置面板实测；`真实截图/` 四张 1280×800 实拍已通过验收并替换 `预览/` 深色 4 张（SHA-256 记录见 `发布资料/真实截图拍摄清单-v2.1.0.md` §6.3），商店提审可用。
+- **真实讯飞链路（补充统计，不并入 mock 前后对比）：** `real-xfyun-check.mjs` 用系统离线 TTS WAV（22050 Hz，4.72 s，只写文件不播放）+ 真实测试密钥完成识别，握手 166 ms，返回「你好，今天天气真不错，我们出去走走吧。」19 字逐字一致。新增 `测试/real-link-benchmark.mjs`：无头 Edge 通过 `--use-file-for-fake-audio-capture` 输入离线 WAV，扩展经临时副本 + `chrome.storage` 注入、油猴经 `window.__DSV_BENCH_REAL_CFG` 注入真实配置，各跑 12 次，全部 12/12 非空转写；扩展按键→首字文本 P50 1054 ms / P95 1149 ms、完成→末字 P50 232 ms / P95 311 ms、完成→空闲 P50 234 ms / P95 315 ms；油猴按键→首字 P50 1073 ms / P95 1105 ms、完成→末字 P50 159 ms / P95 354 ms、完成→空闲 P50 162 ms / P95 357 ms。数据见 `性能基准/真实链路-优化后-Windows.json/.log`。
+- **测试密钥处理：** 真实链路统计与真机验收完成后，已用非密钥占位符 CLEARED 覆盖 Edge 扩展设置页三项密钥并保存（界面不允许空值保存），且已删除本地测试密钥文件；仓库、日志与 JSON 均不含密钥原文。
+- **CI 与预览：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发。Linux 字体渲染字节数与 Windows 不同，浅色补充预览以 Windows 产物为准；Linux 云主机未使用真实讯飞密钥。
+- 真机真实页面录音与商店实拍截图已完成，详见根目录 `项目说明-审核与实现逻辑.md` 的边界说明；macOS 尚未实测，商店尚未提交。
 
 ## [2.0.0]（油猴脚本） - 2027-01-01
 

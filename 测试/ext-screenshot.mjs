@@ -1,7 +1,7 @@
-// 生成扩展版界面预览/商店截图：独立临时 profile + 无头 Edge + 本地 mock 页面/讯飞服务。
-// 输出到 预览/：深色 4 张（空闲 / 录音中 / 设置面板 / 设置页授权麦克风）+ 浅色 4 张（同名前缀「浅色-」），
+// 生成扩展版自动化界面预览：独立临时 profile + 无头 Edge + 本地 mock 页面/讯飞服务。
+// 输出到 测试输出/自动截图/：深色 4 张（空闲 / 录音中 / 设置面板 / 设置页授权麦克风）+ 浅色 4 张（同名前缀「浅色-」），
 // 均为 1280×800 PNG，设置页版本号随 manifest.version。
-// 深色主图即 README 引用的 4 张扩展版预览；浅色套图为同界面浅色主题对照。
+// 注意：仓库 预览/ 深色 4 张已是真实 Edge + 真实 DeepSeek 页面实拍，本脚本只生成自动化对照图，不覆盖 预览/。
 // 用法：在 测试 目录执行 node ext-screenshot.mjs
 import http from 'node:http';
 import fs from 'node:fs';
@@ -17,7 +17,7 @@ const root = path.join(here, '..');
 const extSrcDir = path.join(root, 'extension');
 const previewPagePath = path.join(here, 'ext-preview-page.html');
 const EXPECTED_VERSION_LABEL = 'v' + JSON.parse(fs.readFileSync(path.join(extSrcDir, 'manifest.json'), 'utf8')).version;
-const outDir = path.join(root, '预览');
+const outDir = path.join(root, '测试输出', '自动截图');
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

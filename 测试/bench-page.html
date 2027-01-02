@@ -71,7 +71,8 @@
 
     /* ---------- GM_* 本地模拟（仅油猴后端使用；扩展后端不加载 user.js） ---------- */
     const store = {};
-    const cfg = {
+    const INJECTED_CFG = window.__DSV_BENCH_REAL_CFG || null;
+    const cfg = INJECTED_CFG ? Object.assign({}, INJECTED_CFG) : {
       appId: 'testapp',
       apiKey: 'testkey',
       apiSecret: 'testsecret',

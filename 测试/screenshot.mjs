@@ -1,9 +1,7 @@
 // 油猴脚本界面辅助预览：无头 Edge + 本地 mock 讯飞服务，对新版（内嵌式）语音输入界面截图。
-// 说明：交付主图（4 张深色 + 4 张浅色，含设置页）由 ext-screenshot.mjs 生成并维护；
-// 本脚本仅供用户脚本（deepseek-voice.user.js）本地预览，输出深色 3 张 + 浅色 3 张（前缀「浅色-」），
-// 与扩展共享 1~3 号文件名（4 号设置页仅扩展生成）。为避免油猴图覆盖扩展主图：
-// 本地/CI 先跑本脚本（test:screenshot:user），再跑 ext-screenshot.mjs（test:screenshot），
-// 共享文件名最终以扩展版为准。均为 1280×800 PNG。
+// 说明：仓库 预览/ 深色 4 张已替换为真实扩展页面实拍，本脚本只把自动化油猴对照图输出到
+// 测试输出/自动截图-油猴/，不覆盖 预览/；输出深色 3 张 + 浅色 3 张（前缀「浅色-」）。
+// 扩展自动化对照图由 ext-screenshot.mjs 输出到 测试输出/自动截图/。均为 1280×800 PNG。
 // 用法：在 测试 目录执行 node screenshot.mjs
 import http from 'node:http';
 import fs from 'node:fs';
@@ -16,7 +14,7 @@ import { findBrowserPath, killBrowser, extraBrowserArgs, spawnOpts } from './bro
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
-const outDir = path.join(root, '预览');
+const outDir = path.join(root, '测试输出', '自动截图-油猴');
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
