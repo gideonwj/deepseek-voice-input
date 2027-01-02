@@ -438,6 +438,22 @@
     return { state, hasUpdate, ignored: isIgnored };
   }
 
+  /** 从输入框类元素生成流式写入基准：光标区间与进入前文本快照（与扩展 content.js 对齐） */
+  function captureStreamBaseline(el) {
+    const v = el.value || '';
+    let s = typeof el.selectionStart === 'number' ? el.selectionStart : v.length;
+    let e = typeof el.selectionEnd === 'number' ? el.selectionEnd : v.length;
+    if (s > e) s = e;
+    return { start: s, end: e, before: v.slice(0, s), after: v.slice(e), expected: v };
+  }
+
+  /** 基准是否仍有效：节点存活且当前值与进入前快照一致（用户未中途改动输入框） */
+  function streamBaselineValid(st, el) {
+    if (!st || st.plain || !el) return false;
+    if (el.isConnected === false) return false;
+    return el.value === st.expected;
+  }
+
   /* Node 环境（单元测试）直接导出纯函数后退出，不执行任何浏览器代码 */
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) {
@@ -474,6 +490,8 @@
         parseGitHubCommit,
         parseGitHubManifestVersion,
         evaluateUpdate,
+        captureStreamBaseline,
+        streamBaselineValid,
       };
     }
     return;
@@ -2114,42 +2132,48 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
     const el = findEditable();
     if (!el) return null;
     if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
-      const v = el.value || '';
-      let s = typeof el.selectionStart === 'number' ? el.selectionStart : v.length;
-      let e = typeof el.selectionEnd === 'number' ? el.selectionEnd : v.length;
-      if (s > e) s = e;
-      return { el, start: s, end: e, before: v.slice(0, s), after: v.slice(e) };
+      return { el, ...captureStreamBaseline(el) };
     }
     return { el, plain: true };
   }
 
+  function writeStream(st, text) {
+    setTextareaValue(st.el, st.before + text + st.after, st.start + text.length);
+    st.expected = st.before + text + st.after;
+  }
+
   function applyLiveText(text) {
-    const st = ui.stream;
+    let st = ui.stream;
     if (!st || st.plain) return;
-    try {
-      setTextareaValue(st.el, st.before + text + st.after, st.start + text.length);
-    } catch (e) { console.warn(LOG, '实时写入输入框失败', e); }
+    if (!streamBaselineValid(st, st.el)) {
+      // 节点脱离 / 用户中途改过内容：重新取基准，避免覆盖用户新输入
+      const next = captureStreamTarget();
+      ui.stream = next;
+      st = next;
+      if (!st || st.plain) return;
+    }
+    try { writeStream(st, text); } catch (e) { console.warn(LOG, '实时写入输入框失败', e); }
   }
 
   function restoreStreamBase() {
     const st = ui.stream;
     ui.stream = null;
     if (!st || st.plain) return;
+    if (!streamBaselineValid(st, st.el)) return;
     try { setTextareaValue(st.el, st.before + st.after, st.start); } catch (e) { /* ignore */ }
   }
 
   function commitFinalText(text) {
-    const st = ui.stream;
+    let st = ui.stream;
     ui.stream = null;
-    if (st) {
-      if (st.plain) return insertTextToPage(text);
-      try {
-        st.el.focus();
-        setTextareaValue(st.el, st.before + text + st.after, st.start + text.length);
-        return { ok: true, target: st.el };
-      } catch (e) {
-        console.warn(LOG, '写入输入框失败，走兜底', e);
-        return insertTextToPage(text);
+    if (st && !st.plain) {
+      if (!streamBaselineValid(st, st.el)) st = null;
+      else {
+        try {
+          st.el.focus();
+          writeStream(st, text);
+          return { ok: true, target: st.el };
+        } catch (e) { console.warn(LOG, '写入输入框失败，走兜底', e); }
       }
     }
     return insertTextToPage(text);
