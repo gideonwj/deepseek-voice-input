@@ -1,0 +1,95 @@
+name: 问题反馈（Bug Report）
+description: 扩展或油猴脚本出现异常行为时使用本模板提交
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先确认：已使用当前最新版本（v2.1.x），并查阅 [README](../../README.md) 常见问题与 [PRIVACY.md](../../PRIVACY.md) 隐私说明。
+        请勿在 Issue 中提交真实讯飞密钥、录音或聊天内容；相关信息请先打码。
+
+  - type: dropdown
+    id: affected-form
+    attributes:
+      label: 受影响形态
+      description: 问题出现在哪一端？
+      options:
+        - 浏览器扩展（Manifest V3）
+        - 油猴脚本（Tampermonkey）
+        - 两端都有
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      description: 扩展见设置页底部版本号或 manifest.json；油猴脚本见脚本元数据 `@version`。
+      placeholder: 例如 v2.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器与版本
+      description: 例如 Microsoft Edge 131、Google Chrome 137、Chromium 146；油猴版请同时注明脚本管理器（Tampermonkey / Violentmonkey 及版本）。
+      placeholder: 例如 Microsoft Edge 131.0.2903.70
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 按顺序写出可重复的操作步骤。
+      placeholder: |
+        1. 在 chat.deepseek.com 打开页面；
+        2. 点击麦克风按钮；
+        3. ……
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+      placeholder: 按设计应当发生什么？
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      placeholder: 实际观察到什么现象？有无错误提示或错误码？
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台日志 / 截图
+      description: 浏览器 DevTools 控制台（扩展另请检查后台 Service Worker 控制台）的报错文本，或界面截图；密钥、音频、聊天内容请打码。
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 环境核对
+      options:
+        - label: 已确认问题在当前最新版本（v2.1.x）仍可复现
+          required: true
+        - label: 已确认麦克风权限与讯飞凭证填写正常（测试连接通过）
+          required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 其他有助于定位问题的背景、配置或复现规律。
+    validations:
+      required: false

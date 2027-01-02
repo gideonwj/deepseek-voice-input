@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞报告
+    url: https://github.com/gideonwj/deepseek-voice-input/blob/main/SECURITY.md
+    about: 发现安全漏洞或敏感问题时，请按 SECURITY.md 的私密渠道私下报告，不要在公开 Issue 中披露。
+  - name: 隐私政策
+    url: https://github.com/gideonwj/deepseek-voice-input/blob/main/PRIVACY.md
+    about: 关于密钥存储、麦克风音频处理与权限用途的说明，提交隐私相关问题前请先阅读。
