@@ -402,7 +402,7 @@ class EdgeDriver {
 
   async seedStorage(config) {
     const sw = await this.findOurSw();
-    if (!sw) throw new Error('找不到本扩展 service worker');
+    if (!sw) throw new Error(swMissingMsg());
     this.swTarget = sw;
     await this.attach('sw', sw);
     await this.send('sw', 'Runtime.enable');
@@ -426,6 +426,8 @@ class EdgeDriver {
 }
 
 const DSV_KEY = 'dsv_config_v1';
+// 品牌版 Google Chrome 137+ 已禁用 --load-extension，扩展不会被加载、自然找不到 Service Worker；报错时带上浏览器路径方便定位。
+const swMissingMsg = () => '找不到本扩展 service worker（若浏览器是品牌版 Google Chrome 137+，--load-extension 已被禁用，请改用 Chrome for Testing / Chromium / Edge；当前浏览器：' + edgePath + '）';
 
 function modeConfig(mode) {
   const appId = mode === 'error' ? 'badapp' : (mode === 'silent' ? 'silentapp' : 'testapp');
@@ -568,6 +570,9 @@ async function runPageMode(mode) {
       check(mode, '点击面板外空白处能关闭设置面板', !!afterOutside && afterOutside.panelHidden === true, afterOutside && { panelHidden: afterOutside.panelHidden });
 
       // 再右键打开 → 点保存 → storage 写入
+      // toast 与设置面板同处底部锚定的 .stack 列：上一步「已取消」toast 自动收起时面板会整体下移约 51px，
+      // 若恰在收起瞬间先取按钮坐标再点击，点击会落空（Chrome for Testing 159 上可复现），故先等提示收起再取坐标。
+      await driver.waitFor((s) => s.toastHidden === true, 3000);
       await driver.mouseClick(micRect0.x, micRect0.y, 'right');
       await sleep(300);
       const saveRect = await driver.evalJs('__dsvRect("btn-save")');
@@ -585,8 +590,11 @@ async function runPageMode(mode) {
         !snapPublic(afterSave).includes('testkey') && !snapPublic(afterSave).includes('testsecret'), afterSave && afterSave.panelValues);
 
       // 设置面板的「去授权 / 设置页」按钮 → 打开扩展设置页 options.html
+      // 同理先等「设置已保存」toast 自动收起（否则面板位置随 toast 显隐变化），再等面板弹出动画结束后取坐标。
+      await driver.waitFor((s) => s.toastHidden === true, 4000);
       await driver.mouseClick(micRect0.x, micRect0.y, 'right');
       const perm2 = await driver.waitFor((s) => s.panelHidden === false && s.permBtnText && !s.permText.includes('检测中'), 4000);
+      await sleep(250);
       const authRect = await driver.evalJs('__dsvRect("btn-auth")');
       if (perm2 && authRect) await driver.mouseClick(authRect.x, authRect.y);
       const optTarget = await driver.findTarget((x) => x.type === 'page' && x.url.includes('options.html'), 5000);
@@ -702,7 +710,7 @@ async function runOptionsMode() {
     await driver.launch();
     // 等 SW 起来（此时 storage 为空）
     const sw = await driver.findOurSw();
-    if (!sw) throw new Error('找不到本扩展 service worker');
+    if (!sw) throw new Error(swMissingMsg());
     await driver.attach('sw', sw);
     await driver.send('sw', 'Runtime.enable');
     // 预置测试用 endpoint（mock 讯飞地址），三项密钥留空；endpoint 是仅测试用的隐藏字段
@@ -915,7 +923,7 @@ async function runUpdateMode() {
   try {
     await driver.launch();
     const sw = await driver.findOurSw();
-    if (!sw) throw new Error('找不到本扩展 service worker');
+    if (!sw) throw new Error(swMissingMsg());
     await driver.attach('sw', sw);
     await driver.send('sw', 'Runtime.enable');
 

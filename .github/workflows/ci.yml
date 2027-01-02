@@ -10,10 +10,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -22,11 +22,21 @@ jobs:
       - name: Install test dependencies
         run: npm ci --prefix 测试
 
+      # 必须安装 Chrome for Testing：品牌版 Google Chrome 137+ 已禁用 --load-extension，
+      # 扩展不会被加载，Extension E2E 会找不到 Service Worker。
+      # setup-chrome@v1 的 stable 下载的是官方 google-chrome-stable .deb（Chrome 159，品牌版）；
+      # setup-chrome@v2 的频道名（stable 等）默认从 Chrome for Testing 下载，仍支持 --load-extension。
       - name: Setup Chrome for Testing
         id: chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
         with:
           chrome-version: stable
+
+      # 防止将来再次回退到不支持 --load-extension 的品牌版 Chrome：版本串必须含 Chrome for Testing。
+      - name: Verify Chrome for Testing
+        run: |
+          "${{ steps.chrome.outputs.chrome-path }}" --version | tee /tmp/chrome-version.txt
+          grep -q "Chrome for Testing" /tmp/chrome-version.txt
 
       - name: Userscript unit tests
         run: npm --prefix 测试 run test:unit
