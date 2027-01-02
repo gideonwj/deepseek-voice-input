@@ -9,7 +9,7 @@
 | 范围 | 文件 / 目录 | 许可 | 全文 / 链接 |
 | --- | --- | --- | --- |
 | **代码** | `extension/**`（含 `extension/icons/**` 图标）、`deepseek-voice.user.js`、`测试/**` 下的 `.js` / `.mjs` / `.ps1` 及测试页面 `.html` | **Apache License 2.0**（SPDX：`Apache-2.0`） | [LICENSE](LICENSE) |
-| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`发布资料/**`（含 Edge 上架资料、提审清单与真实截图拍摄清单）、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **CC BY 4.0**（SPDX：`CC-BY-4.0`） | [LICENSE-DOCS.md](LICENSE-DOCS.md) |
+| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`项目说明-审核与实现逻辑.md`、`docs/**`（`项目总说明.md`、`扩展实现说明.md`、`油猴脚本实现说明.md`）、`性能基准/**`（基准脚本输出、性能报告与前后对比数据）、`发布资料/**`（含 Edge 上架资料、提审清单与真实截图拍摄清单）、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **CC BY 4.0**（SPDX：`CC-BY-4.0`） | [LICENSE-DOCS.md](LICENSE-DOCS.md) |
 | **第三方商标 / 服务** | DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey 等名称、商标及相关服务 | 归各自权利人所有（见 §三） | 各权利人条款 |
 | **测试依赖** | `测试/` 目录使用的 `ws`（npm 包） | MIT | 见 `测试/node_modules/ws/LICENSE`；仅开发测试用，不进入扩展运行包 |
 

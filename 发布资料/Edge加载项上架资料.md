@@ -86,7 +86,8 @@
 - 版本号：本扩展语义化版本 `2.1.0`；`测试/verify-pack.mjs` 版本门禁校验 manifest、core.js、设置页、打包脚本、发布文档与发行包 SHA256 一致。
 - 讯飞错误码提示全面校正：错误码映射逐条照录科大讯飞官方《语音听写（流式版）WebAPI 文档》错误码表原文（33 行 34 个错误码，提示「错误描述 + 处理方式」）；修正此前 10313（appid为空）、11200、11201、10700、10005 等 10 条错位或自编文案。
 - 页面适配增强：新增 `shared/selectors.js` 选择器策略与 `shared/layout.js` 布局适配层，覆盖移动端 / 平板 / 折叠屏形态与软键盘可视区。
-- 审查修订：音频采集改用 AudioWorklet（处理器 `dsv-pcm-capture`，统一下采样帧长 1024 帧，40 ms 分帧发送，输出静音不回放）；中文听写按官方协议携带 `dwa:"wpgs"` 动态修正最终文本；界面刷新改用观察器 + rAF 合并刷新（5 秒低频兜底）；测试脚本跨平台并接入 GitHub Actions CI。
+- 审查修订：音频采集改用 AudioWorklet（处理器 `dsv-pcm-capture`，统一 640 帧 / 40ms 聚块，40 ms 分帧发送，输出静音不回放）；中文听写按官方协议携带 `dwa:"wpgs"` 动态修正最终文本；界面刷新改用观察器 + rAF 合并刷新（5 秒低频兜底）；测试脚本跨平台并接入 GitHub Actions CI。
+- 延时修订：聚块与发送帧对齐；音频块到达与手动停止立即发帧，不再等下一个 40 ms 定时 tick；油猴脚本麦克风采集与 WebSocket 建连并行；自动发送在最终文本定稿后立即派发回车，保留延迟校验输入框是否清空。mock 链路前后对比见 `性能基准/性能基准报告-v2.1.0.md`。
 - 界面美化与主题：设置面板、声波胶囊、内嵌麦克风、提示条、设置页采用一套 CSS 设计变量；新增「自动 / 浅色 / 深色」三档主题，默认自动跟随系统 `prefers-color-scheme` 并实时响应系统切换，手动选择持久化；预览补齐浅色 4 张截图。
 - 每日 GitHub 更新检查（可选）：扩展经 `alarms` 每 24 小时检查一次（安装 / 启动后首次检查）；比对公开仓库 `main` 的版本与提交，非侵入横幅提供「去更新」「本次忽略」「不再提示」；失败静默，不下载 / 不执行远程代码，可在设置中关闭。
 - 保留 v1.1.0 全部能力（首次授权引导、预热提速、自动发送不谎报、关页释放麦克风、closed Shadow DOM 设置面板等），设置页版本号显示 v2.1.0，预览截图按 v2.1.0 重新生成，发行包更新为 `deepseek-voice-input-v2.1.0.zip` 并同步 `dist/SHA256.txt`，包根目录含 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`。
@@ -94,7 +95,7 @@
 **v1.1.0 更新日志**
 
 - 新增设置页「第一步：授权麦克风」卡片（状态徽标 + 授权按钮），右键设置面板新增权限状态行与「去授权 / 设置页」按钮；未授权时点麦克风给出专门引导并自动打开设置页。
-- 启动提速：页面加载 / 输入框聚焦预热后台与离屏文档（不碰麦克风）；点击即显示「正在听…」；麦克风采集与讯飞建连并行；握手期间缓冲的 PCM 在连接成功后立即补发；采集缓冲从 4096 降为 2048 采样。
+- 启动提速：页面加载 / 输入框聚焦预热后台与离屏文档（不碰麦克风）；点击即显示「正在听…」；麦克风采集与讯飞建连并行；握手期间缓冲的 PCM 在连接成功后立即补发；采集缓冲改为 640 帧（40 ms，与发送帧对齐）。
 - 关闭标签页 / 刷新页面立即取消会话并释放麦克风与讯飞连接；握手阶段取消立即清理定时器。
 - 自动发送不谎报：校验输入框是否真的被清空，否则降级提示「已填入输入框，请手动按回车发送」。
 - 输入框写入更稳：校验输入框仍在页面且内容一致，用户中途改字或页面重渲染替换输入框时写当前输入框，不覆盖用户新输入；中文输入法组合输入期间延迟写入。
@@ -156,7 +157,8 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 - Version: this extension is semantic version `2.1.0`; `测试/verify-pack.mjs` version gate checks manifest, core.js, options page, pack script, release documents and the dist zip SHA256 are consistent.
 - iFlytek error messages corrected: the error-code map is copied verbatim from the official iFlytek "Speech Dictation (Streaming) WebAPI" error-code table (33 rows, 34 codes; "error description + handling"); 10 previously misaligned or invented entries (including 10313 "appid is empty", 11200, 11201, 10700, 10005) are fixed.
 - Page adaptation: added `shared/selectors.js` selector strategy and `shared/layout.js` layout adapter covering mobile / tablet / foldable form factors and soft-keyboard viewport.
-- Review revision: audio capture now uses an AudioWorklet (processor `dsv-pcm-capture`, unified 1024-frame block, 40 ms frame send, silent output, no playback); Mandarin dictation carries `dwa:"wpgs"` per the official protocol for server-side dynamic correction; page refresh uses observers + rAF coalescing (5 s low-frequency fallback); test scripts are cross-platform and run in GitHub Actions CI.
+- Review revision: audio capture now uses an AudioWorklet (processor `dsv-pcm-capture`, unified 640-frame / 40 ms block aligned to the 1280-byte send frame, silent output, no playback); Mandarin dictation carries `dwa:"wpgs"` per the official protocol for server-side dynamic correction; page refresh uses observers + rAF coalescing (5 s low-frequency fallback); test scripts are cross-platform and run in GitHub Actions CI.
+- Latency revision: worklet chunks and send frames are aligned; incoming PCM chunks and manual stop send immediately without waiting for the next 40 ms timer tick; userscript starts capture and WebSocket connection in parallel; auto-send dispatches Enter immediately after the final text and keeps the delayed clear-input verification. Mock-link before/after measurements are in `性能基准/性能基准报告-v2.1.0.md`.
 - UI polish and themes: the settings panel, capsule, inline mic, toast messages, and options page use one set of CSS design variables. An Auto / Light / Dark theme selector defaults to following the system `prefers-color-scheme` live, and a manual choice persists; four light-theme preview screenshots are included.
 - Optional daily GitHub update check: the extension uses `alarms` to check once every 24 hours (first check after install / startup). It compares the public repository `main` version and commits; a non-intrusive banner offers "Go to update", "Ignore this time", "Don't show again". Failures are silent, no remote code is downloaded or executed, and the check can be disabled in settings.
 - Keeps all v1.1.0 capabilities (first-run authorization card, pre-warm speed-up, honest auto-send, release on close, closed Shadow DOM settings panel, etc.); options page shows v2.1.0; preview screenshots regenerated for v2.1.0; dist package is now `deepseek-voice-input-v2.1.0.zip` with updated `dist/SHA256.txt`, and the zip root includes `LICENSE`, `LICENSE-DOCS.md` and `NOTICE.md`.

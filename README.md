@@ -297,7 +297,7 @@ node ext-screenshot.mjs
 
 **测试现状（2027-01-02）：**
 
-- **Windows 本机（无头 Edge）：** 油猴单测 19/19、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 门禁通过；发行包 `deepseek-voice-input-v2.1.0.zip` 79,759 字节，SHA-256 `945f062100d61bb47a1148d9726d9c560a608f1e8ecab5fef616b669f10bd7f0`。
+- **Windows 本机（无头 Edge）：** 油猴单测 19/19、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 门禁通过；发行包 `deepseek-voice-input-v2.1.0.zip` 79,914 字节，SHA-256 `eb524e0b17bf661dabeda73add9d802b523d3071052d7c1d6d7df54ebbb6e879`。
 - **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过：油猴单测 19/19、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 通过；zip 字节数与 SHA-256 与 Windows 包一致。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
 - **真实页面核验（云主机 Chromium）：** 打开 `https://chat.deepseek.com/` 后 302 跳转 `/sign_in`，页面标题 `DeepSeek - Into the Unknown`，内容脚本已加载、`#dsv-root` 已挂载；登录页没有聊天输入框（textarea / contenteditable 数量为 0），因此内联麦克风未挂载。本次未登录、未使用真实讯飞密钥识别，真机登录后全流程录音 / 写词 / 取消 / 自动发送仍待本地真机完成。
 - **CI 状态：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发过。
@@ -317,7 +317,7 @@ node ext-screenshot.mjs
 | 范围 | 适用对象 | 许可 |
 | --- | --- | --- |
 | **代码** | `extension/**`（含 `extension/icons/**` 图标）、`deepseek-voice.user.js`、`测试/**` 下的 `.js` / `.mjs` / `.ps1` 与测试页面 `.html` | **[Apache License 2.0](LICENSE)**（SPDX：`Apache-2.0`） |
-| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`项目说明-审核与实现逻辑.md`、`docs/**`、`发布资料/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **[CC BY 4.0](LICENSE-DOCS.md)**（SPDX：`CC-BY-4.0`） |
+| **文档与预览素材** | `README.md`、`PRIVACY.md`、`NOTICE.md`、`LICENSE-DOCS.md`、`使用说明-油猴版.md`、`项目说明-审核与实现逻辑.md`、`docs/**`、`性能基准/**`（基准脚本输出、性能报告与前后对比数据）、`发布资料/**`、`CHANGELOG.md`、`预览/**`（含 `icon-300x300.png`） | **[CC BY 4.0](LICENSE-DOCS.md)**（SPDX：`CC-BY-4.0`） |
 | **第三方商标 / 服务** | DeepSeek（深度求索）、科大讯飞（iFLYTEK）、Microsoft Edge、Google Chrome、Tampermonkey 等名称与商标 | 归各自权利人所有 |
 | **测试依赖** | `测试/` 目录使用的 `ws` | MIT（仅开发测试用，不进入扩展运行包） |
 

@@ -31,11 +31,12 @@
 - 【工程】`dist/` 新增 `deepseek-voice-input-v2.1.0.zip` 并更新 `dist/SHA256.txt`；`v1.1.0.zip`、`v1.0.0.zip` 保留为历史包。
 - 【工程】分层许可自 2027-01-01 起生效：代码 Apache-2.0，文档与预览素材 CC BY 4.0（详见 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`）；v2.1.0 为该分层许可下的首个统一版本发布包。
 - 【工程】E2E / 截图脚本改为跨平台（Windows / macOS / Linux）：环境变量 `DSV_BROWSER` 可指定 Chromium / Chrome for Testing / Chrome / Edge；新增 `测试/browser-utils.mjs` 统一浏览器探测与进程结束逻辑。
+- 【共用】端到端延时优化（2027-01-02 收尾专项）：AudioWorklet 聚块由 1024 帧（64 ms）改为 640 帧（40 ms，与发送帧对齐）；每块音频到达即发帧、握手后立即补发首帧、停止时立即发剩余帧与 `status=2`，不再等 40 ms 定时 tick（也避免页面后台定时器节流拖慢油猴链路）；油猴启动改为麦克风采集与鉴权/建连并行；自动发送改为识别完成后立即派发回车，保留延迟校验输入框是否清空后才提示已发送。前后对比见 `性能基准/性能基准报告-v2.1.0.md`。
 
 ### 修复
 
 - 【共用】讯飞动态修正：中文（zh_cn）听写首帧 `business` 按官方协议携带 `dwa:"wpgs"`，结果解析按返回的 `pgs`（apd/rpl）与 `rg` 闭区间做替换 / 回填，最终文本以服务端动态修正为准；英文（en_us）不携带该参数。两端各自实现累加器（按 `sn` 映射、缺字段容错），协议契约一致、代码独立。
-- 【共用】音频采集改为 AudioWorklet：弃用已废弃的 `ScriptProcessorNode` + `gain=0` 静音驱动 hack，改用 AudioWorklet 处理器 `dsv-pcm-capture`（1024 帧聚块，输出保持静音、不回放）；扩展端为独立 worklet 模块文件，油猴端为内嵌源码经 Blob URL 加载。两端发送帧仍为 1280 字节 / 40 ms @16 kHz。
+- 【共用】音频采集改为 AudioWorklet：弃用已废弃的 `ScriptProcessorNode` + `gain=0` 静音驱动 hack，改用 AudioWorklet 处理器 `dsv-pcm-capture`（640 帧 / 40 ms 聚块，与 1280 字节发送帧对齐；输出保持静音、不回放）；扩展端为独立 worklet 模块文件，油猴端为内嵌源码经 Blob URL 加载。两端发送帧保持 1280 字节 / 40 ms @16 kHz。
 - 【共用】密钥回填与可见性：扩展设置页、扩展右键面板、油猴面板三项密钥输入框默认 `password` 类型，带「显示 / 隐藏」切换，关闭 / 保存 / 重开后重置为隐藏；README / PRIVACY（中英文）补充明文存储风险、可读主体与使用建议。
 - 【共用】界面刷新监听优化：主刷新从每秒 `setInterval` 改为 `MutationObserver` + `ResizeObserver` + `IntersectionObserver` + `requestAnimationFrame` 合并，保留 5 秒低频兜底；页面隐藏暂停、恢复可见补刷，SPA 重挂载与内嵌按钮重挂保持有效。
 - 【共用】讯飞错误码提示校正：错误码表逐条照录科大讯飞官方《语音听写（流式版）WebAPI 文档》错误码原文（提示格式「讯飞错误 `<code>`：<错误描述>。处理方式：<处理方式>」），修正此前错位或自编的文案；官方原文笔误亦照录。
@@ -59,7 +60,7 @@
 | 响应式矩阵（手机 / 平板 / 折叠屏 / 软键盘） | `测试/ext-responsive-test.mjs` | 58/58 通过 |
 | 打包一致性门禁 | `测试/verify-pack.mjs` | 通过（manifest / 加载顺序 / 权限基线 / 分层许可 / 归属元数据 / 版本号与发行包 SHA-256 一致） |
 
-- **Windows 本机（无头 Edge）：** 上表全部计数通过。发行包 `dist/deepseek-voice-input-v2.1.0.zip`，79,759 字节，SHA-256 `945f062100d61bb47a1148d9726d9c560a608f1e8ecab5fef616b669f10bd7f0`。
+- **Windows 本机（无头 Edge）：** 上表全部计数通过。发行包 `dist/deepseek-voice-input-v2.1.0.zip`，79,914 字节，SHA-256 `eb524e0b17bf661dabeda73add9d802b523d3071052d7c1d6d7df54ebbb6e879`。
 - **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过，计数与上表一致；`verify-pack.mjs` 通过，zip 字节数与 SHA-256 与 Windows 包一致。油猴 E2E 在 Linux 首次运行曾因刷新后沿用旧麦克风坐标导致右键未打开面板，已修正为刷新后重取麦克风坐标，重跑全过。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
 - **真实页面核验（云主机 Chromium）：** 打开 `https://chat.deepseek.com/` 后 302 跳转 `/sign_in`，页面标题 `DeepSeek - Into the Unknown`，内容脚本已加载、`#dsv-root` 已挂载；登录页无聊天输入框（textarea / contenteditable 数量为 0），内联麦克风未挂载。本次未登录、未使用真实讯飞密钥识别，真机登录后全流程录音 / 写词 / 取消 / 自动发送仍待本地真机完成。
 - **CI 与预览：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发。Linux 字体渲染字节数与 Windows 不同，仓库 `预览/` 截图仍以 Windows 产物为准，未混入 Linux 截图大小。

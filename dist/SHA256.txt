@@ -1,1 +1,1 @@
-945f062100d61bb47a1148d9726d9c560a608f1e8ecab5fef616b669f10bd7f0  deepseek-voice-input-v2.1.0.zip
+eb524e0b17bf661dabeda73add9d802b523d3071052d7c1d6d7df54ebbb6e879  deepseek-voice-input-v2.1.0.zip
