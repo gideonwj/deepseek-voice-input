@@ -245,7 +245,7 @@ await ok('架构门禁：offscreen 用 AudioWorkletNode，worklet 模块注册�
   assert.ok(!offsrc.includes('wpgs'), 'dwa 取值由 core 常量提供');
 
   assert.equal(core.WORKLET_PROCESSOR, 'dsv-pcm-capture');
-  assert.equal(core.WORKLET_CHUNK_FRAMES, 1024);
+  assert.equal(core.WORKLET_CHUNK_FRAMES, 640);
   assert.equal(core.WORKLET_MODULE, 'shared/pcm-worklet.js');
   const workletPath = path.join(here, '..', 'extension', 'shared', 'pcm-worklet.js');
   assert.ok(fs.existsSync(workletPath));

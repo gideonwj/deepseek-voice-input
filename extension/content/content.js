@@ -1100,8 +1100,8 @@ async function init() {
         hideCapsule(); stopTick(); applyPhase('idle');
         if (inserted.ok) {
           if (config.autoSend) {
-            // 不立刻谎报“已发送”：先派发回车，稍后检查输入框是否真的被清空，再决定提示文案
-            setTimeout(() => autoSendAndReport(inserted.target, text), 200);
+            // 先立即派发回车，稍后在 autoSendAndReport 内检查输入框是否真的被清空，再决定提示文案
+            autoSendAndReport(inserted.target, text);
           } else {
             showToast('已填入输入框', shorten(text) + '（可修改后按回车发送）', 'ok', 1800);
           }

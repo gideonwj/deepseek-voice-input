@@ -39,7 +39,7 @@
   const PUMP_MS = 40;
   const IAT_DWA = 'wpgs';       // 动态修正开关取值（仅中文普通话支持）
   const WORKLET_PROCESSOR = 'dsv-pcm-capture'; // AudioWorkletProcessor 注册名
-  const WORKLET_CHUNK_FRAMES = 1024; // 16k 下 64ms 一块
+  const WORKLET_CHUNK_FRAMES = 640; // 16k 下 40ms 一块（与 1280 字节 / 40ms 发送帧对齐）
   const WORKLET_MODULE = 'shared/pcm-worklet.js';
 
   /* ---------- 主题偏好（与油猴端同名同语义） ---------- */

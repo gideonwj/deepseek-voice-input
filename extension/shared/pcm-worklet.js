@@ -22,7 +22,7 @@ class DsvPcmCaptureProcessor extends AudioWorkletProcessor {
     super();
     const opts = (options && options.processorOptions) || {};
     let chunkFrames = Number(opts.chunkFrames);
-    if (!Number.isFinite(chunkFrames) || chunkFrames < 128) chunkFrames = 1024;
+    if (!Number.isFinite(chunkFrames) || chunkFrames < 128) chunkFrames = 640;
     this.chunkFrames = Math.floor(chunkFrames);
     this.buf = [];
     this.stopped = false;

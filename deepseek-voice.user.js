@@ -189,7 +189,7 @@
   /* ---------- 讯飞动态修正（dwa=wpgs）相关常量 ---------- */
   const IAT_DWA = 'wpgs';
   const WORKLET_PROCESSOR = 'dsv-pcm-capture';
-  const WORKLET_CHUNK_FRAMES = 1024;
+  const WORKLET_CHUNK_FRAMES = 640; // 16k 下 40ms 一块（与 1280 字节 / 40ms 发送帧对齐）
 
   /**
    * 构造讯飞 business 参数（与扩展 shared/core.js 同契约，独立实现）。
@@ -827,7 +827,8 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
     async start() {
       try {
         this.emitState('requesting');
-        this.stream = await navigator.mediaDevices.getUserMedia({
+        // 并行：麦克风采集 + 鉴权/讯飞 WebSocket 建连（与扩展端一致，少等一个串行握手）
+        const gumP = navigator.mediaDevices.getUserMedia({
           audio: {
             channelCount: 1,
             echoCancellation: true,
@@ -836,20 +837,34 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
           },
           video: false,
         });
-        if (this.finished) { this.teardownAudio(); return; }
-        await this.setupAudio();
-        if (this.finished) { this.teardownAudio(); return; }
-
+        gumP.catch(() => {});
         const endpoint = this.cfg.endpoint || IAT_ENDPOINT;
-        const url = await buildAuthUrl({ apiKey: this.cfg.apiKey, apiSecret: this.cfg.apiSecret, endpoint });
+        const wsP = (async () => {
+          const url = await buildAuthUrl({ apiKey: this.cfg.apiKey, apiSecret: this.cfg.apiSecret, endpoint });
+          await this.openSocket(url);
+        })();
+        wsP.catch(() => {});
 
+        try {
+          this.stream = await gumP;
+        } catch (e) {
+          wsP.then(() => this.closeSocket()).catch(() => {});
+          throw e;
+        }
+        if (this.finished) { this.teardownAudio(); wsP.then(() => this.closeSocket()).catch(() => {}); return; }
+        const audioP = this.setupAudio();
+        audioP.catch(() => {});
         this.emitState('connecting');
-        await this.openSocket(url);
+
+        await wsP;
+        if (this.finished) { this.closeSocket(); return; }
+        this.wsOpen = true;
+        await audioP;
         if (this.finished) { this.closeSocket(); return; }
 
-        this.wsOpen = true;
         this.emitState('recording');
         this.pumpTimer = setInterval(() => this.pump(), PUMP_MS);
+        this.pump(); // 握手期间已缓存的 PCM：立刻补发，不等下一个 40ms tick
         this.maxTimer = setTimeout(() => this.stop('timeout'), MAX_RECORD_MS);
       } catch (err) {
         console.warn(LOG, '启动失败', err);
@@ -909,7 +924,12 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
         if (!msg || msg.type !== 'chunk') return;
         const f32 = msg.samples ? new Float32Array(msg.samples) : new Float32Array(0);
         const pcm = float32ToPcm16Bytes(f32, ctx.sampleRate);
-        if (pcm.length) { this.chunks.push(pcm); this.queued += pcm.length; }
+        if (pcm.length) {
+          this.chunks.push(pcm);
+          this.queued += pcm.length;
+          // 每块 40ms 音频到达就尝试发包：首帧不等 40ms tick，后续也不依赖可能被节流的页面定时器
+          if (this.wsOpen && !this.sentFinal && !this.finished) this.pump();
+        }
       };
       this.source.connect(this.workletNode);
       this.workletNode.connect(ctx.destination); // 静音输出：worklet 不写 outputs，不回放扬声器
@@ -1058,6 +1078,7 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
       this.finishTimer = setTimeout(() => {
         if (!this.finished) this.complete('reply-timeout');
       }, 6000);
+      this.pump(); // 立即发出剩余帧 + status=2，不等下一个 40ms tick
     }
 
     cancel() {
@@ -2206,7 +2227,7 @@ registerProcessor('${WORKLET_PROCESSOR}', DsvPcmCaptureProcessor);
         hideCapsule(); stopTick(); applyPhase('idle');
         if (inserted.ok) {
           if (config.autoSend) {
-            setTimeout(() => tryAutoSend(inserted.target), 200);
+            tryAutoSend(inserted.target); // 立即派发回车，不等可能被节流的 200ms 定时器
             showToast('已填入并发送', shorten(text), 'ok', 1800);
           } else {
             showToast('已填入输入框', shorten(text) + '（可修改后按回车发送）', 'ok', 1800);

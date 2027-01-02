@@ -184,8 +184,8 @@ class VoiceSession {
       if (pcm.length) {
         this.chunks.push(pcm);
         this.queued += pcm.length;
-        // 首段可用音频一到就尝试发首帧，不等下一个 40ms tick
-        if (this.wsOpen && !this.sentFirst && !this.sentFinal) this.pump();
+        // 每块 40ms 音频到达就尝试发包：首帧不等 40ms tick，后续也不依赖定时器不被节流
+        if (this.wsOpen && !this.sentFinal) this.pump();
       }
     };
     this.source.connect(this.node);
@@ -361,6 +361,7 @@ class VoiceSession {
     this.finishTimer = setTimeout(() => {
       if (!this.finished) this.complete('reply-timeout');
     }, 6000);
+    this.pump(); // 立即发出剩余帧 + status=2，不等下一个 40ms tick
   }
 
   cancel() {

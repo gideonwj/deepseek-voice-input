@@ -204,7 +204,7 @@ await ok('user.js 源码不含 createScriptProcessor/gain.value=0，含 AudioWor
 await ok('IAT_DWA / WORKLET 常量与 buildBusinessParams / createResultAccumulator 导出齐全', () => {
   assert.equal(us.IAT_DWA, 'wpgs');
   assert.equal(us.WORKLET_PROCESSOR, 'dsv-pcm-capture');
-  assert.equal(us.WORKLET_CHUNK_FRAMES, 1024);
+  assert.equal(us.WORKLET_CHUNK_FRAMES, 640);
   assert.equal(typeof us.buildBusinessParams, 'function');
   assert.equal(typeof us.createResultAccumulator, 'function');
 });
