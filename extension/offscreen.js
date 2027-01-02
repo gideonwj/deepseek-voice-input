@@ -184,7 +184,7 @@ class VoiceSession {
     });
     this.node.port.onmessage = (e) => {
       if (this.encoderDone || this.finished) return;
-      const f32 = new Float32Array(e.data.samples);
+      const f32 = new Float32Array(e.data.samples || []);
       const pcm = DSV.float32ToPcm16Bytes(f32, e.data.sampleRate || ctx.sampleRate);
       if (pcm.length) {
         this.chunks.push(pcm);
