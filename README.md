@@ -188,7 +188,7 @@ Manifest V3 扩展包，支持 Microsoft Edge、Google Chrome 及其他 Chromium
 
 | 测试 | 文件 | 结果（Windows 本机，无头 Edge） |
 | --- | --- | --- |
-| 油猴单元测试 | `测试/unit-test.mjs` | 19/19 通过 |
+| 油猴单元测试 | `测试/unit-test.mjs` | 21/21 通过 |
 | 油猴端到端测试 | `测试/e2e-test.mjs` | 56/56 通过 |
 
 ---
@@ -281,7 +281,7 @@ DeepSeek语音输入/
 cd 测试
 npm install
 
-# 油猴脚本离线单元测试（19 项）
+# 油猴脚本离线单元测试（21 项）
 node unit-test.mjs
 # 油猴脚本端到端测试（56 项）
 node e2e-test.mjs
@@ -301,8 +301,8 @@ node ext-screenshot.mjs
 
 **测试现状（2027-01-02）：**
 
-- **Windows 本机（无头 Edge）：** 油猴单测 19/19、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 门禁通过；发行包 `deepseek-voice-input-v2.1.0.zip` 79,914 字节，SHA-256 `eb524e0b17bf661dabeda73add9d802b523d3071052d7c1d6d7df54ebbb6e879`。
-- **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过：油猴单测 19/19、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 通过；zip 字节数与 SHA-256 与 Windows 包一致。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
+- **Windows 本机（无头 Edge）：** 油猴单测 21/21、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 门禁通过；发行包 `deepseek-voice-input-v2.1.0.zip` 80,426 字节，SHA-256 `97fb12d275f9a2f1b26302baee3b25aca925cc313448012e7ef9ff7dc1c3b70f`。
+- **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过：油猴单测 21/21、油猴 E2E 56/56、扩展单测 44/44、扩展 E2E 108/108、响应式 58/58，`verify-pack.mjs` 通过；zip 字节数与 SHA-256 与 Windows 包一致。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
 - **真实页面与真实讯飞链路（Windows 本机 Edge）：** 扩展 v2.1.0 已在真实 Microsoft Edge + 登录态 `https://chat.deepseek.com` 页面完成录音、实时写词、完成定稿与右键设置面板实测，`真实截图/` 四张 1280×800 实拍已替换 `预览/` 深色 4 张并通过验收；真实讯飞链路用离线 TTS WAV（不经扬声器播放）+ 真实测试密钥完成验证（`real-xfyun-check.mjs` 握手 166 ms、19 字逐字一致；`real-link-benchmark.mjs` 扩展/油猴各 12 次全部拿到非空转写，扩展按键→首字 P50 1054 ms / P95 1149 ms，油猴 P50 1073 ms / P95 1105 ms），测试后已用非密钥占位符 CLEARED 覆盖扩展中三项密钥并保存，且删除本地测试密钥文件。真实链路统计属补充测量，不与 mock 前后对比混算。
 - **CI 状态：** `.github/workflows/ci.yml` 配置在 ubuntu 环境运行全量测试，但仓库尚未推送，CI 还没有在 GitHub Actions 云端实际触发过。
 

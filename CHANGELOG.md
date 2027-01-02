@@ -43,6 +43,14 @@
 - 【工程】归属与元数据修正（D-1）：`@author Gideon Wang (gideonwj)`、自有 `@namespace`；旧产品名文案与本机绝对路径清理，`verify-pack.mjs` 增加归属 / 元数据扫描。
 - 【工程】打包一致性加固：`verify-pack.mjs` 比对发行包与源码时对文本文件归一化 CRLF/LF 行尾（二进制文件仍逐字节比对）；E2E 音频时长断言改为先等待 mock 讯飞实际收到 >0.5 秒 PCM 再点「完成」，消除跨平台 / 慢机时序抖动。
 
+### 阶段二发布前复查（2027-01-02，稳健性加固，不改用户可见功能）
+
+- 【扩展】`extension/background.js`：`pendingTests` 记录增加 9 秒超时清理，异常会话遗留的测试记录不再长期占用。
+- 【扩展】`extension/offscreen.js`：会话进入终态后释放 session 引用；终态会话再次收到 `stop` / `cancel` 静默返回，不补发 `onCancelled`；worklet 消息 `samples` 判空后再聚合，避免空样本触发异常。
+- 【扩展】`extension/content/content.js`：删除重复注册的 `window` resize 监听，避免重复触发布局重算。
+- 【油猴】`deepseek-voice.user.js`：流式写入前经 `captureStreamBaseline` 记录光标区间与进入前快照，补缺字段 / 反向区间 / 空值容错，避免录音中途光标变化导致回填错位。
+- 【工程】`测试/ext-unit-test.mjs` 注释随行为更新；油猴离线单测新增 2 条基准容错断言，油猴单测由 19 增至 21；八份 Markdown 文档做行文结构与措辞美化，技术口径、分层许可范围与截图口径不变。
+
 ### 安全
 
 - 【共用】测试与状态回传桥不回传 APIKey / APISecret 明文：只回传字段类型、长度与填充状态，快照断言不含密钥原文；真实密钥只经环境变量传入真机校验脚本，不落盘、不进仓库。
@@ -53,14 +61,14 @@
 
 | 测试 | 文件 | 结果 |
 | --- | --- | --- |
-| 油猴单元测试 | `测试/unit-test.mjs` | 19/19 通过 |
+| 油猴单元测试 | `测试/unit-test.mjs` | 21/21 通过 |
 | 油猴端到端测试 | `测试/e2e-test.mjs` | 56/56 通过 |
 | 扩展单元测试 | `测试/ext-unit-test.mjs` | 44/44 通过 |
 | 扩展端到端测试 | `测试/ext-e2e-test.mjs` | 108/108 通过 |
 | 响应式矩阵（手机 / 平板 / 折叠屏 / 软键盘） | `测试/ext-responsive-test.mjs` | 58/58 通过 |
 | 打包一致性门禁 | `测试/verify-pack.mjs` | 通过（manifest / 加载顺序 / 权限基线 / 分层许可 / 归属元数据 / 版本号与发行包 SHA-256 一致） |
 
-- **Windows 本机（无头 Edge）：** 上表全部计数通过。发行包 `dist/deepseek-voice-input-v2.1.0.zip`，79,914 字节，SHA-256 `eb524e0b17bf661dabeda73add9d802b523d3071052d7c1d6d7df54ebbb6e879`。
+- **Windows 本机（无头 Edge）：** 上表全部计数通过。发行包 `dist/deepseek-voice-input-v2.1.0.zip`，80,426 字节，SHA-256 `97fb12d275f9a2f1b26302baee3b25aca925cc313448012e7ef9ff7dc1c3b70f`。
 - **Linux 云主机（Ubuntu + Chromium 146，Node 22）：** 同一最终提交代码全量复验通过，计数与上表一致；`verify-pack.mjs` 通过，zip 字节数与 SHA-256 与 Windows 包一致。油猴 E2E 在 Linux 首次运行曾因刷新后沿用旧麦克风坐标导致右键未打开面板，已修正为刷新后重取麦克风坐标，重跑全过。脚本按跨平台写法兼容 macOS，但 **macOS 尚未实测**。
 - **真实页面与真实截图（Windows 本机 Edge）：** 扩展 v2.1.0 在真实 Microsoft Edge + 登录态 `https://chat.deepseek.com` 完成录音、实时写词、完成定稿、取消与右键设置面板实测；`真实截图/` 四张 1280×800 实拍已通过验收并替换 `预览/` 深色 4 张（SHA-256 记录见 `发布资料/真实截图拍摄清单-v2.1.0.md` §6.3），商店提审可用。
 - **真实讯飞链路（补充统计，不并入 mock 前后对比）：** `real-xfyun-check.mjs` 用系统离线 TTS WAV（22050 Hz，4.72 s，只写文件不播放）+ 真实测试密钥完成识别，握手 166 ms，返回「你好，今天天气真不错，我们出去走走吧。」19 字逐字一致。新增 `测试/real-link-benchmark.mjs`：无头 Edge 通过 `--use-file-for-fake-audio-capture` 输入离线 WAV，扩展经临时副本 + `chrome.storage` 注入、油猴经 `window.__DSV_BENCH_REAL_CFG` 注入真实配置，各跑 12 次，全部 12/12 非空转写；扩展按键→首字文本 P50 1054 ms / P95 1149 ms、完成→末字 P50 232 ms / P95 311 ms、完成→空闲 P50 234 ms / P95 315 ms；油猴按键→首字 P50 1073 ms / P95 1105 ms、完成→末字 P50 159 ms / P95 354 ms、完成→空闲 P50 162 ms / P95 357 ms。数据见 `性能基准/真实链路-优化后-Windows.json/.log`。

@@ -91,6 +91,7 @@
 - 界面美化与主题：设置面板、声波胶囊、内嵌麦克风、提示条、设置页采用一套 CSS 设计变量；新增「自动 / 浅色 / 深色」三档主题，默认自动跟随系统 `prefers-color-scheme` 并实时响应系统切换，手动选择持久化；预览补齐浅色 4 张截图。
 - 每日 GitHub 更新检查（可选）：扩展经 `alarms` 每 24 小时检查一次（安装 / 启动后首次检查）；比对公开仓库 `main` 的版本与提交，非侵入横幅提供「去更新」「本次忽略」「不再提示」；失败静默，不下载 / 不执行远程代码，可在设置中关闭。
 - 保留 v1.1.0 全部能力（首次授权引导、预热提速、自动发送不谎报、关页释放麦克风、closed Shadow DOM 设置面板等），设置页版本号显示 v2.1.0，预览截图按 v2.1.0 重新生成，发行包更新为 `deepseek-voice-input-v2.1.0.zip` 并同步 `dist/SHA256.txt`，包根目录含 `LICENSE`、`LICENSE-DOCS.md`、`NOTICE.md`。
+- 阶段二发布前复查（稳健性加固，用户可见功能不变）：后台测试连接记录 9 秒超时清理；离屏会话进入终态后释放引用，终态会话再收到停止 / 取消静默返回、不补发取消事件，worklet 样本判空后再聚合；内容脚本去除重复 resize 监听；油猴流式写入补光标区间与进入前快照容错。
 
 **v1.1.0 更新日志**
 
@@ -162,6 +163,7 @@ Adds a microphone button inside the input box of the DeepSeek web app (chat.deep
 - UI polish and themes: the settings panel, capsule, inline mic, toast messages, and options page use one set of CSS design variables. An Auto / Light / Dark theme selector defaults to following the system `prefers-color-scheme` live, and a manual choice persists; four light-theme preview screenshots are included.
 - Optional daily GitHub update check: the extension uses `alarms` to check once every 24 hours (first check after install / startup). It compares the public repository `main` version and commits; a non-intrusive banner offers "Go to update", "Ignore this time", "Don't show again". Failures are silent, no remote code is downloaded or executed, and the check can be disabled in settings.
 - Keeps all v1.1.0 capabilities (first-run authorization card, pre-warm speed-up, honest auto-send, release on close, closed Shadow DOM settings panel, etc.); options page shows v2.1.0; preview screenshots regenerated for v2.1.0; dist package is now `deepseek-voice-input-v2.1.0.zip` with updated `dist/SHA256.txt`, and the zip root includes `LICENSE`, `LICENSE-DOCS.md` and `NOTICE.md`.
+- Pre-release stage-two hardening (no user-visible change): background test-connection records are cleaned up after a 9 s timeout; offscreen sessions release their reference after reaching a terminal state, ignore late stop/cancel without re-emitting a cancel event, and guard against empty worklet samples; the content script removes a duplicate resize listener; the userscript's streaming write guards the cursor range and the pre-entry snapshot.
 
 **v1.1.0 Changelog**
 
