@@ -247,13 +247,17 @@ DeepSeek语音输入/
 │   ├── 项目总说明.md                    # 仓库总览：定位、架构对照、版本与发布流程、测试总览
 │   ├── 扩展实现说明.md                   # MV3 扩展架构、权限、数据流与测试细节
 │   └── 油猴脚本实现说明.md               # userscript 元数据、GM API、沙箱边界与测试细节
-├── extension/                          # Manifest V3 浏览器扩展源码（manifest.json 在根）
-│   ├── shared/pcm-worklet.js            # AudioWorklet PCM 采集处理器（dsv-pcm-capture）
+├── extension/                          # Manifest V3 浏览器扩展源码（包根目录含 manifest.json）
+│   ├── shared/core.js                  # 纯契约层：常量、主题、鉴权签名、错误码、动态修正累加器
+│   ├── shared/selectors.js             # 输入框 / 工具栏 / 发送按钮定位规则
+│   ├── shared/layout.js                # 面板与按钮布局度量、锚点与视口夹取
+│   ├── shared/pcm-worklet.js           # AudioWorklet PCM 采集处理器（dsv-pcm-capture）
 │   └── ...
 ├── dist/                               # 打包产物与校验值（历史包留存；新包发布后改由 Release 附件分发）
 │   ├── deepseek-voice-input-v2.1.0.zip
 │   └── SHA256.txt
 ├── 发布资料/                           # 扩展版使用说明 / Edge 上架资料 / 提审清单 / 真实截图拍摄清单
+├── 真实截图/                           # 4 张已验收真实实拍（SHA-256 与 预览/ 同名文件一致）
 ├── 预览/                               # v2.1.0 界面截图（深色 4 张 + 浅色 4 张）与 300×300 商店徽标
 ├── 测试/                               # Node 测试脚本、跨平台浏览器工具与截图生成脚本（单元 / E2E / 响应式 / 门禁）
 ├── deepseek-voice.user.js              # Tampermonkey 油猴脚本 v2.1.0（独立单文件）
