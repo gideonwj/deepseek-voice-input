@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>DSV 性能基准页（本地测试）</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #17181b; color: #e5e7eb; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+    #fake-composer { position: absolute; left: 40px; bottom: 40px; width: 660px; height: 84px; }
+    #fake-input { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; font-size: 15px; padding: 12px 14px 40px; border: 1px solid #3a3c41; border-radius: 20px; background: #242528; color: #f3f4f6; outline: none; resize: none; font-family: inherit; }
+    #fake-toolbar { position: absolute; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .fake-icon { width: 34px; height: 34px; border-radius: 50%; background: transparent; display: inline-flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 16px; }
+    #fake-send { width: 34px; height: 34px; border-radius: 50%; background: #4d6bfe; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+    #other { position: fixed; left: 40px; top: 120px; color: #6b7280; font-size: 13px; }
+  </style>
+  <script>
+    /* 性能打点：在页面解析最早阶段安装，仅记录时间，不改被测实现。 */
+    (function () {
+      const b = window.__bench = {
+        navStartEpoch: performance.timeOrigin,
+        rootMountedAt: 0,
+        rootMountedPerf: 0,
+        events: { altm: [], click: [], context: [], rightdown: [], input: [], enter: [] },
+        updateReqAt: 0,
+        updateReqDoneAt: 0,
+        updateReqCount: 0,
+      };
+      const now = () => Date.now();
+      window.addEventListener('keydown', (e) => {
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === 'KeyM' || (e.key || '').toLowerCase() === 'm')) b.events.altm.push(now());
+        if (e.key === 'Enter') b.events.enter.push(now());
+      }, true);
+      window.addEventListener('pointerdown', (e) => { if (e.button === 2) b.events.rightdown.push(now()); }, true);
+      window.addEventListener('click', () => { b.events.click.push(now()); }, true);
+      window.addEventListener('contextmenu', () => { b.events.context.push(now()); }, true);
+      window.addEventListener('input', (e) => {
+        const el = e.target;
+        b.events.input.push({ t: now(), v: el && typeof el.value === 'string' ? el.value : '' });
+      }, true);
+      const tryRoot = () => {
+        if (!b.rootMountedAt && document.getElementById('dsv-root')) {
+          b.rootMountedAt = now();
+          b.rootMountedPerf = performance.now();
+        }
+      };
+      try {
+        new MutationObserver(tryRoot).observe(document.documentElement, { childList: true, subtree: true });
+      } catch (e) {
+        const timer = setInterval(() => { tryRoot(); if (b.rootMountedAt) clearInterval(timer); }, 1);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div id="other">点空白处测试关闭面板</div>
+  <div id="fake-composer">
+    <textarea id="fake-input" placeholder="给 DeepSeek 发送消息 "></textarea>
+    <div id="fake-toolbar">
+      <div role="button" class="fake-icon" id="fake-attach" title="附件">📎</div>
+      <div style="width: fit-content;"><div role="button" class="fake-icon" id="fake-send" title="发送">↑</div></div>
+    </div>
+  </div>
+
+  <script>
+    const Q = new URLSearchParams(location.search);
+    const BACKEND = Q.get('backend') === 'user' ? 'user' : 'ext';
+    const MODE = Q.get('mode') || 'ok';
+    const UPDATE_DELAY = Number(Q.get('updateDelay')) || 0;
+    const BASE_TEXT = '原有文字';
+    const EXPECTED_OK = '你好，世界。这是讯飞';
+    window.__benchBackend = BACKEND;
+
+    /* ---------- GM_* 本地模拟（仅油猴后端使用；扩展后端不加载 user.js） ---------- */
+    const store = {};
+    const cfg = {
+      appId: 'testapp',
+      apiKey: 'testkey',
+      apiSecret: 'testsecret',
+      language: 'zh_cn',
+      eos: 2000,
+      autoSend: MODE === 'autosend',
+      endpoint: 'ws://127.0.0.1:' + location.port + '/v2/iat',
+      theme: 'auto',
+      updateCheck: MODE === 'update',
+      updateApiBase: MODE === 'update' ? location.origin : '',
+    };
+    store.dsv_test_mode = true;
+    store.dsv_config_v1 = cfg;
+    window.GM_getValue = (k, d) => (k in store ? store[k] : d);
+    window.GM_setValue = (k, v) => { store[k] = v; };
+    window.GM_registerMenuCommand = () => {};
+    window.GM_xmlhttpRequest = (req) => {
+      const b = window.__bench;
+      b.updateReqCount++;
+      if (!b.updateReqAt) b.updateReqAt = Date.now();
+      setTimeout(() => {
+        try {
+          const u = String(req.url || '');
+          let body;
+          if (u.includes('/repos/gideonwj/deepseek-voice-input/commits/main')) {
+            body = { sha: '0123456789abcdef01234567', html_url: 'https://github.com/gideonwj/deepseek-voice-input/commit/0123456789abcdef01234567', commit: { message: 'bench update', committer: { date: '2027-01-02T00:00:00Z' } } };
+          } else if (u.includes('/repos/gideonwj/deepseek-voice-input/contents/extension/manifest.json')) {
+            body = { content: btoa(JSON.stringify({ version: '2.1.1' })) };
+          } else {
+            req.onerror && req.onerror({ status: 404, error: 'no mock: ' + u });
+            return;
+          }
+          b.updateReqDoneAt = Date.now();
+          req.onload({ status: 200, responseText: JSON.stringify(body) });
+        } catch (e) {
+          req.onerror && req.onerror({ status: 0, error: String(e) });
+        }
+      }, UPDATE_DELAY);
+    };
+
+    /* ---------- 扩展 closed Shadow DOM 只读查询桥（与 ext-test-page 同协议） ---------- */
+    const rpcPending = new Map();
+    let rpcSeq = 0;
+    window.addEventListener('message', (ev) => {
+      const d = ev.data;
+      if (d && d.__dsvTestRes === true && rpcPending.has(d.id)) {
+        const fn = rpcPending.get(d.id);
+        rpcPending.delete(d.id);
+        fn(d);
+      }
+    });
+    function rpc(cmd, arg) {
+      return new Promise((resolve) => {
+        const id = ++rpcSeq;
+        rpcPending.set(id, (d) => resolve(d.error ? null : d.result));
+        window.postMessage(Object.assign({ __dsvTestReq: true, id, cmd, arg }), '*');
+        setTimeout(() => { if (rpcPending.has(id)) { rpcPending.delete(id); resolve(null); } }, 1500);
+      });
+    }
+
+    function userState() {
+      const host = document.getElementById('dsv-root');
+      const sr = host && host.shadowRoot;
+      const inp = document.getElementById('fake-input');
+      const im = document.getElementById('dsv-inline-mic');
+      const panel = sr && sr.getElementById('panel');
+      const capsule = sr && sr.getElementById('capsule');
+      return {
+        inlineMicExists: !!im && im.isConnected,
+        inlineMicClass: im ? (im.className || '').split(/\s+/).filter((c) => c && !/^dsv-theme-/.test(c)).join(' ') : '',
+        capsuleHidden: capsule ? capsule.hidden : null,
+        panelHidden: panel ? panel.hidden : null,
+        inputValue: inp ? inp.value : '',
+      };
+    }
+    async function benchState() {
+      if (BACKEND === 'user') return userState();
+      return await rpc('state');
+    }
+    function userRect(id) {
+      const host = document.getElementById('dsv-root');
+      const sr = host && host.shadowRoot;
+      let el = null;
+      if (id === 'mic') {
+        const im = document.getElementById('dsv-inline-mic');
+        if (im && im.getBoundingClientRect().width > 0) el = im;
+        else el = sr && sr.getElementById('mic');
+      } else {
+        el = sr && sr.getElementById(id);
+      }
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    window.__benchState = benchState;
+    window.__benchRect = async (id) => (BACKEND === 'user' ? userRect(id) : await rpc('rect', id));
+    window.__benchReset = () => {
+      const inp = document.getElementById('fake-input');
+      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      set.call(inp, BASE_TEXT);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+      window.__dsvAutoSent = false;
+      const ev = window.__bench.events;
+      for (const k of Object.keys(ev)) ev[k] = [];
+      return inp.value;
+    };
+    window.__benchArm = (kind) => {
+      const w = window.__benchWait = { kind, done: false, result: null };
+      const t0 = Date.now();
+      const poll = async () => {
+        let st = null;
+        try { st = await benchState(); } catch (e) { /* ignore */ }
+        let ok = false;
+        if (kind === 'panelOpen') ok = !!st && st.panelHidden === false;
+        else if (kind === 'idle') ok = !!st && st.capsuleHidden === true && (st.inlineMicClass || '') === '';
+        else if (kind === 'autosent') ok = window.__dsvAutoSent === true;
+        if (ok || Date.now() - t0 > 5000) {
+          w.result = { ok, at: Date.now(), state: st };
+          w.done = true;
+          return;
+        }
+        setTimeout(poll, 1);
+      };
+      poll();
+      return true;
+    };
+    window.__benchGetWait = async () => {
+      const w = window.__benchWait;
+      if (!w) return null;
+      while (!w.done) await new Promise((r) => setTimeout(r, 1));
+      return w.result;
+    };
+    window.__benchInputEvent = (needle, afterT) => {
+      const ev = window.__bench.events.input;
+      for (let i = 0; i < ev.length; i++) {
+        const e = ev[i];
+        if (e.t >= (afterT || 0) && (!needle || e.v.includes(needle))) return e;
+      }
+      return null;
+    };
+
+    /* 自动发送夹具：收到合成 Enter 后 30ms 清空输入框（模拟页面发送） */
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !e.target || e.target.id !== 'fake-input') return;
+      if (MODE !== 'autosend') return;
+      e.preventDefault();
+      setTimeout(() => {
+        const inp = document.getElementById('fake-input');
+        const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        set.call(inp, '');
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        window.__dsvAutoSent = true;
+      }, 30);
+    }, true);
+
+    if (BACKEND === 'user') {
+      const script = document.createElement('script');
+      script.src = '/deepseek-voice.user.js';
+      script.onerror = () => { window.__benchLoadError = 'userscript load failed'; };
+      document.body.appendChild(script);
+    }
+  </script>
+</body>
+</html>

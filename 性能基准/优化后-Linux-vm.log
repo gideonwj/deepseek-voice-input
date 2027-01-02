@@ -1,0 +1,1095 @@
+[bench] env=Linux-vm browser=/usr/local/bin/chromium
+[bench] samples: warm=15 interact=25 cold=10 autosend=20 update=3
+
+[bench] ===== ext =====
+[bench] cold...
+[bench] warm reload...
+[bench] interactions...
+[bench] autosend...
+[bench] update blocking trace...
+[bench] ext summary:
+  cold_nav_to_mount: n=10 p50=101.8 p95=112.1 (min=88.1 max=112.1)
+  cold_launch_to_mount: n=10 p50=859.8 p95=931 (min=841.4 max=931)
+  warm_reload_to_mount: n=15 p50=27.3 p95=41 (min=20.9 max=41)
+  key_to_first_audio: n=25 p50=36 p95=62 (min=32 max=73)
+  key_to_first_text: n=25 p50=117 p95=143 (min=115 max=153)
+  first_interim_send_to_input: n=25 p50=2 p95=3 (min=1 max=5)
+  stop_to_firstchar: n=25 p50=85 p95=88 (min=83 max=89)
+  stop_firstchar_send_to_input: n=25 p50=2 p95=2 (min=1 max=3)
+  finish_to_final_text: n=25 p50=147 p95=150 (min=144 max=157)
+  finish_idle: n=25 p50=150 p95=153 (min=146 max=170)
+  panel_open: n=25 p50=16 p95=18 (min=11 max=18)
+  autosend: n=20 p50=148 p95=149 (min=145 max=150)
+  update_mount_before_request_done: 3
+  update_samples: 3
+
+[bench] ===== user =====
+[bench] cold...
+[bench] warm reload...
+[bench] interactions...
+[bench] autosend...
+[bench] update blocking trace...
+[bench] user summary:
+  cold_nav_to_mount: n=10 p50=72 p95=85.5 (min=65.5 max=85.5)
+  cold_launch_to_mount: n=10 p50=818.9 p95=889.9 (min=808.1 max=889.9)
+  warm_reload_to_mount: n=15 p50=29.7 p95=32.8 (min=21.9 max=32.8)
+  key_to_first_audio: n=25 p50=39 p95=61 (min=36 max=76)
+  key_to_first_text: n=25 p50=119 p95=140 (min=116 max=156)
+  first_interim_send_to_input: n=25 p50=0 p95=1 (min=0 max=1)
+  stop_to_firstchar: n=25 p50=84 p95=87 (min=83 max=88)
+  stop_firstchar_send_to_input: n=25 p50=1 p95=1 (min=0 max=5)
+  finish_to_final_text: n=25 p50=144 p95=146 (min=143 max=149)
+  finish_idle: n=25 p50=146 p95=149 (min=145 max=150)
+  panel_open: n=25 p50=16 p95=17 (min=14 max=18)
+  autosend: n=20 p50=144 p95=148 (min=143 max=148)
+  update_mount_before_request_done: 3
+  update_samples: 3
+
+[bench] JSON_BEGIN
+{
+  "meta": {
+    "envLabel": "Linux-vm",
+    "platform": "linux",
+    "node": "v22.24.0",
+    "browserPath": "/usr/local/bin/chromium",
+    "startedAt": "2027-01-02T01:52:46.900Z",
+    "httpPort": 38007,
+    "sampleConfig": {
+      "warm": 15,
+      "interact": 25,
+      "cold": 10,
+      "autosend": 20,
+      "update": 3,
+      "updateDelayMs": 1500
+    },
+    "note": "mock 讯飞链路（本机回环 + 固定 80ms/60ms 结果节奏）；真实讯飞链路未包含，由主代理/用户另行执行。"
+  },
+  "backends": {
+    "ext": {
+      "warm": [
+        31.6,
+        41,
+        22.7,
+        26.4,
+        25.9,
+        31,
+        27.3,
+        29.1,
+        20.9,
+        37.4,
+        23.6,
+        30.9,
+        24.2,
+        29.9,
+        24.4
+      ],
+      "cold": {
+        "nav_to_mount": [
+          105.9,
+          88.1,
+          104.4,
+          112.1,
+          94.2,
+          106.5,
+          107.7,
+          101.8,
+          91.6,
+          101.1
+        ],
+        "launch_to_mount": [
+          852.2,
+          851.4,
+          931,
+          858.5,
+          841.4,
+          871.9,
+          862.6,
+          869.6,
+          867.7,
+          859.8
+        ]
+      },
+      "interactions": [
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 121,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 86,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 149,
+          "finish_idle_ms": 151,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 62,
+          "key_to_first_text_ms": 143,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 146,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 42,
+          "key_to_first_text_ms": 125,
+          "first_interim_send_to_input_ms": 3,
+          "stop_to_firstchar_ms": 88,
+          "stop_firstchar_send_to_input_ms": 3,
+          "finish_to_final_text_ms": 149,
+          "finish_idle_ms": 152,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 34,
+          "key_to_first_text_ms": 115,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 86,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 149,
+          "finish_idle_ms": 152,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 120,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 147,
+          "finish_idle_ms": 152,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 38,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 157,
+          "finish_idle_ms": 170,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 73,
+          "key_to_first_text_ms": 153,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 147,
+          "finish_idle_ms": 151,
+          "panel_open_ms": 13,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 117,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 148,
+          "finish_idle_ms": 149,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 33,
+          "key_to_first_text_ms": 115,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 32,
+          "key_to_first_text_ms": 116,
+          "first_interim_send_to_input_ms": 5,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 34,
+          "key_to_first_text_ms": 115,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 89,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 150,
+          "finish_idle_ms": 152,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 34,
+          "key_to_first_text_ms": 116,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 147,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 18,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 34,
+          "key_to_first_text_ms": 115,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 146,
+          "finish_idle_ms": 148,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 117,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 147,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 11,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 118,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 146,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 34,
+          "key_to_first_text_ms": 116,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 147,
+          "finish_idle_ms": 151,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 118,
+          "first_interim_send_to_input_ms": 3,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 117,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 146,
+          "finish_idle_ms": 148,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 117,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 147,
+          "panel_open_ms": 18,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 34,
+          "key_to_first_text_ms": 116,
+          "first_interim_send_to_input_ms": 3,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 147,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 35,
+          "key_to_first_text_ms": 118,
+          "first_interim_send_to_input_ms": 3,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 149,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 33,
+          "key_to_first_text_ms": 115,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 147,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 34,
+          "key_to_first_text_ms": 115,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 87,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 148,
+          "finish_idle_ms": 153,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 14
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 3,
+          "stop_to_firstchar_ms": 86,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 148,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 121,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 86,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 150,
+          "finish_idle_ms": 153,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        }
+      ],
+      "autosend": [
+        150,
+        148,
+        149,
+        149,
+        147,
+        147,
+        147,
+        146,
+        148,
+        146,
+        145,
+        149,
+        148,
+        147,
+        148,
+        149,
+        148,
+        148,
+        148,
+        147
+      ],
+      "updateBlocking": [
+        {
+          "mount_nav_to_root_ms": 66.6,
+          "request_start_after_seed_ms": 861,
+          "request_done_after_seed_ms": 2361,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 76.7,
+          "request_start_after_seed_ms": 867,
+          "request_done_after_seed_ms": 2367,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 69.9,
+          "request_start_after_seed_ms": 854,
+          "request_done_after_seed_ms": 2355,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/146.0.0.0 Safari/537.36",
+      "interactionWarmup": {
+        "key_to_first_audio_ms": 102,
+        "key_to_first_text_ms": 184,
+        "first_interim_send_to_input_ms": 3,
+        "stop_to_firstchar_ms": 84,
+        "stop_firstchar_send_to_input_ms": 1,
+        "finish_to_final_text_ms": 147,
+        "finish_idle_ms": 155,
+        "panel_open_ms": 24,
+        "first_frame_bytes": 1280,
+        "frames_before_stop": 13
+      },
+      "autosendWarmup": 151,
+      "summary": {
+        "cold_nav_to_mount": {
+          "n": 10,
+          "p50": 101.8,
+          "p95": 112.1,
+          "min": 88.1,
+          "max": 112.1,
+          "mean": 101.3
+        },
+        "cold_launch_to_mount": {
+          "n": 10,
+          "p50": 859.8,
+          "p95": 931,
+          "min": 841.4,
+          "max": 931,
+          "mean": 866.6
+        },
+        "warm_reload_to_mount": {
+          "n": 15,
+          "p50": 27.3,
+          "p95": 41,
+          "min": 20.9,
+          "max": 41,
+          "mean": 28.4
+        },
+        "key_to_first_audio": {
+          "n": 25,
+          "p50": 36,
+          "p95": 62,
+          "min": 32,
+          "max": 73,
+          "mean": 38.2
+        },
+        "key_to_first_text": {
+          "n": 25,
+          "p50": 117,
+          "p95": 143,
+          "min": 115,
+          "max": 153,
+          "mean": 119.9
+        },
+        "first_interim_send_to_input": {
+          "n": 25,
+          "p50": 2,
+          "p95": 3,
+          "min": 1,
+          "max": 5,
+          "mean": 2.1
+        },
+        "stop_to_firstchar": {
+          "n": 25,
+          "p50": 85,
+          "p95": 88,
+          "min": 83,
+          "max": 89,
+          "mean": 85.1
+        },
+        "stop_firstchar_send_to_input": {
+          "n": 25,
+          "p50": 2,
+          "p95": 2,
+          "min": 1,
+          "max": 3,
+          "mean": 1.6
+        },
+        "finish_to_final_text": {
+          "n": 25,
+          "p50": 147,
+          "p95": 150,
+          "min": 144,
+          "max": 157,
+          "mean": 147.3
+        },
+        "finish_idle": {
+          "n": 25,
+          "p50": 150,
+          "p95": 153,
+          "min": 146,
+          "max": 170,
+          "mean": 150.6
+        },
+        "panel_open": {
+          "n": 25,
+          "p50": 16,
+          "p95": 18,
+          "min": 11,
+          "max": 18,
+          "mean": 15.9
+        },
+        "autosend": {
+          "n": 20,
+          "p50": 148,
+          "p95": 149,
+          "min": 145,
+          "max": 150,
+          "mean": 147.7
+        },
+        "update_mount_before_request_done": 3,
+        "update_samples": 3
+      }
+    },
+    "user": {
+      "warm": [
+        32.6,
+        30,
+        32.4,
+        29,
+        29.7,
+        21.9,
+        32.8,
+        21.9,
+        32.4,
+        26.5,
+        30.4,
+        22.7,
+        32,
+        25.1,
+        27.6
+      ],
+      "cold": {
+        "nav_to_mount": [
+          75.4,
+          70.9,
+          72,
+          68.6,
+          65.5,
+          72,
+          85.5,
+          66.7,
+          76.6,
+          77.3
+        ],
+        "launch_to_mount": [
+          823.9,
+          818.9,
+          871.4,
+          889.9,
+          808.1,
+          811.5,
+          833.5,
+          812.3,
+          816.9,
+          828.2
+        ]
+      },
+      "interactions": [
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 116,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 149,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 40,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 88,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 149,
+          "finish_idle_ms": 150,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 37,
+          "key_to_first_text_ms": 117,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 145,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 37,
+          "key_to_first_text_ms": 118,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 145,
+          "panel_open_ms": 18,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 42,
+          "key_to_first_text_ms": 122,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 146,
+          "finish_idle_ms": 149,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 37,
+          "key_to_first_text_ms": 117,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 148,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 40,
+          "key_to_first_text_ms": 120,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 87,
+          "stop_firstchar_send_to_input_ms": 5,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 76,
+          "key_to_first_text_ms": 156,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 149,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 147,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 61,
+          "key_to_first_text_ms": 140,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 147,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 37,
+          "key_to_first_text_ms": 118,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 38,
+          "key_to_first_text_ms": 118,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 147,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 40,
+          "key_to_first_text_ms": 120,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 52,
+          "key_to_first_text_ms": 132,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 145,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 40,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 45,
+          "key_to_first_text_ms": 124,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 145,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 42,
+          "key_to_first_text_ms": 122,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 85,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 146,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 39,
+          "key_to_first_text_ms": 119,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 148,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 36,
+          "key_to_first_text_ms": 116,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 145,
+          "finish_idle_ms": 147,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 40,
+          "key_to_first_text_ms": 120,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 83,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 144,
+          "finish_idle_ms": 149,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 40,
+          "key_to_first_text_ms": 120,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 84,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 143,
+          "finish_idle_ms": 145,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        }
+      ],
+      "autosend": [
+        145,
+        143,
+        144,
+        143,
+        144,
+        143,
+        145,
+        144,
+        144,
+        148,
+        145,
+        144,
+        148,
+        145,
+        144,
+        144,
+        143,
+        145,
+        143,
+        143
+      ],
+      "updateBlocking": [
+        {
+          "mount_nav_to_root_ms": 71.6,
+          "request_start_after_nav_ms": 67.60009765625,
+          "request_done_after_nav_ms": 1567.60009765625,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 77.2,
+          "request_start_after_nav_ms": 72.39990234375,
+          "request_done_after_nav_ms": 1573.39990234375,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 67,
+          "request_start_after_nav_ms": 63.5,
+          "request_done_after_nav_ms": 1563.5,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/146.0.0.0 Safari/537.36",
+      "interactionWarmup": {
+        "key_to_first_audio_ms": 87,
+        "key_to_first_text_ms": 168,
+        "first_interim_send_to_input_ms": 1,
+        "stop_to_firstchar_ms": 85,
+        "stop_firstchar_send_to_input_ms": 1,
+        "finish_to_final_text_ms": 147,
+        "finish_idle_ms": 154,
+        "panel_open_ms": 33,
+        "first_frame_bytes": 1280,
+        "frames_before_stop": 13
+      },
+      "autosendWarmup": 144,
+      "summary": {
+        "cold_nav_to_mount": {
+          "n": 10,
+          "p50": 72,
+          "p95": 85.5,
+          "min": 65.5,
+          "max": 85.5,
+          "mean": 73
+        },
+        "cold_launch_to_mount": {
+          "n": 10,
+          "p50": 818.9,
+          "p95": 889.9,
+          "min": 808.1,
+          "max": 889.9,
+          "mean": 831.5
+        },
+        "warm_reload_to_mount": {
+          "n": 15,
+          "p50": 29.7,
+          "p95": 32.8,
+          "min": 21.9,
+          "max": 32.8,
+          "mean": 28.5
+        },
+        "key_to_first_audio": {
+          "n": 25,
+          "p50": 39,
+          "p95": 61,
+          "min": 36,
+          "max": 76,
+          "mean": 42
+        },
+        "key_to_first_text": {
+          "n": 25,
+          "p50": 119,
+          "p95": 140,
+          "min": 116,
+          "max": 156,
+          "mean": 121.9
+        },
+        "first_interim_send_to_input": {
+          "n": 25,
+          "p50": 0,
+          "p95": 1,
+          "min": 0,
+          "max": 1,
+          "mean": 0.3
+        },
+        "stop_to_firstchar": {
+          "n": 25,
+          "p50": 84,
+          "p95": 87,
+          "min": 83,
+          "max": 88,
+          "mean": 84
+        },
+        "stop_firstchar_send_to_input": {
+          "n": 25,
+          "p50": 1,
+          "p95": 1,
+          "min": 0,
+          "max": 5,
+          "mean": 0.8
+        },
+        "finish_to_final_text": {
+          "n": 25,
+          "p50": 144,
+          "p95": 146,
+          "min": 143,
+          "max": 149,
+          "mean": 144.6
+        },
+        "finish_idle": {
+          "n": 25,
+          "p50": 146,
+          "p95": 149,
+          "min": 145,
+          "max": 150,
+          "mean": 146.8
+        },
+        "panel_open": {
+          "n": 25,
+          "p50": 16,
+          "p95": 17,
+          "min": 14,
+          "max": 18,
+          "mean": 15.8
+        },
+        "autosend": {
+          "n": 20,
+          "p50": 144,
+          "p95": 148,
+          "min": 143,
+          "max": 148,
+          "mean": 144.3
+        },
+        "update_mount_before_request_done": 3,
+        "update_samples": 3
+      }
+    }
+  }
+}
+[bench] JSON_END
+[bench] saved /home/user/dsv-test/repo/性能基准/优化后-Linux-vm.json
