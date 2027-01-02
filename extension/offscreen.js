@@ -1,3 +1,17 @@
+/*
+ * Copyright 2027 Gideon Wang (gideonwj)
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 /* =====================================================================
  * 离屏文档脚本：麦克风采集 + 音频重采样 + 讯飞 WebSocket 鉴权与流式收发。
  * 不在任何网站页面里运行；content script 只做 UI/DOM，通过 background 中转消息。
@@ -12,6 +26,11 @@ const DSV = self.DSV;
 const LOG = '[DSV offscreen]';
 
 let session = null;
+
+/** 终态会话完成事件投递后释放引用：仅当传入的就是当前会话才置空，避免新会话被旧会话的迟到回调清空 */
+function releaseSession(ended) {
+  if (session === ended) session = null;
+}
 
 function emit(event, payload, tabId) {
   try {
@@ -37,8 +56,8 @@ class VoiceSession {
     this.stream = null;
     this.ctx = null;
     this.source = null;
-    this.processor = null;
-    this.sink = null;
+    this.node = null;
+    this.acc = DSV.createResultAccumulator();
     this.chunks = [];
     this.queued = 0;
     this.sentFirst = false;
@@ -99,12 +118,15 @@ class VoiceSession {
       }
       if (this.finished) { this.teardownAudio(); wsP.then(() => this.closeSocket()).catch(() => {}); return; }
       this.diag('gum-ok');
-      this.setupAudio();
+      const audioP = this.setupAudio();
+      audioP.catch(() => { /* 结果在下方 await 处处理 */ });
       this.emitState('connecting');
 
       await wsP;
       if (this.finished) { this.closeSocket(); return; }
       this.wsOpen = true;
+      await audioP;
+      if (this.finished) { this.closeSocket(); return; }
       this.diag('ws-open');
       this.emitState('recording');
       this.pumpTimer = setInterval(() => this.pump(), DSV.PUMP_MS);
@@ -132,33 +154,47 @@ class VoiceSession {
     return '启动语音识别失败：' + String(err);
   }
 
-  setupAudio() {
+  async setupAudio() {
     let ctx;
     try { ctx = new AudioContext({ sampleRate: 16000 }); }
     catch (e) { ctx = new AudioContext(); }
     this.ctx = ctx;
     if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
 
-    this.source = ctx.createMediaStreamSource(this.stream);
-    // 2048 采样 @16k ≈ 128ms 一块（原 4096 约 256ms）：缩短首帧等待；分帧仍由 chunks 队列按 1280B 切
-    this.processor = ctx.createScriptProcessor(2048, 1, 1);
-    this.sink = ctx.createGain();
-    this.sink.gain.value = 0; // 只为了让 onaudioprocess 持续触发，不把麦克风回放到扬声器
+    if (typeof ctx.audioWorklet === 'undefined' || typeof AudioWorkletNode === 'undefined') {
+      throw new Error('当前浏览器不支持 AudioWorklet');
+    }
+    const moduleUrl = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL)
+      ? chrome.runtime.getURL(DSV.WORKLET_MODULE)
+      : DSV.WORKLET_MODULE;
+    try {
+      await ctx.audioWorklet.addModule(moduleUrl);
+    } catch (e) {
+      throw new Error('加载音频处理模块失败：' + ((e && e.message) || e));
+    }
+    if (this.finished) { this.teardownAudio(); return; }
 
-    this.processor.onaudioprocess = (e) => {
+    this.source = ctx.createMediaStreamSource(this.stream);
+    this.node = new AudioWorkletNode(ctx, DSV.WORKLET_PROCESSOR, {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      channelCount: 1,
+      channelCountMode: 'explicit',
+      processorOptions: { chunkFrames: DSV.WORKLET_CHUNK_FRAMES },
+    });
+    this.node.port.onmessage = (e) => {
       if (this.encoderDone || this.finished) return;
-      const f32 = e.inputBuffer.getChannelData(0);
-      const pcm = DSV.float32ToPcm16Bytes(f32, ctx.sampleRate);
+      const f32 = new Float32Array(e.data.samples || []);
+      const pcm = DSV.float32ToPcm16Bytes(f32, e.data.sampleRate || ctx.sampleRate);
       if (pcm.length) {
         this.chunks.push(pcm);
         this.queued += pcm.length;
-        // 首段可用音频一到就尝试发首帧，不等下一个 40ms tick
-        if (this.wsOpen && !this.sentFirst && !this.sentFinal) this.pump();
+        // 每块 40ms 音频到达就尝试发包：首帧不等 40ms tick，后续也不依赖定时器不被节流
+        if (this.wsOpen && !this.sentFinal) this.pump();
       }
     };
-    this.source.connect(this.processor);
-    this.processor.connect(this.sink);
-    this.sink.connect(ctx.destination);
+    this.source.connect(this.node);
+    this.node.connect(ctx.destination); // 处理器不向 outputs 写数据，输出静音，不回放
 
     const track = this.stream.getAudioTracks()[0];
     if (track) {
@@ -269,17 +305,8 @@ class VoiceSession {
       },
     };
     if (!this.sentFirst) {
-      const lang = this.cfg.language || 'zh_cn';
       payload.common = { app_id: this.cfg.appId };
-      payload.business = {
-        language: lang,
-        domain: 'iat',
-        accent: 'mandarin',
-        eos: Number(this.cfg.eos) || 3000,
-        ptt: 1,
-        rlang: 'zh-cn',
-        nunum: 1,
-      };
+      payload.business = DSV.buildBusinessParams(this.cfg);
     }
     this.ws.send(JSON.stringify(payload));
     if (this.framesSent === 0) { this.firstFrameLogged = true; this.diag('first-frame'); }
@@ -308,9 +335,9 @@ class VoiceSession {
     const data = msg.data;
     if (!data) return;
 
-    const piece = DSV.extractWsText(data);
-    if (piece) {
-      this.text += piece;
+    const r = this.acc.apply(data);
+    if (r.changed || r.piece) this.text = r.text;
+    if (r.changed) {
       if (!this.gotFirstPartial) { this.gotFirstPartial = true; this.diag('first-partial'); }
       if (this.h.onPartial) this.h.onPartial(this.text);
     }
@@ -339,6 +366,7 @@ class VoiceSession {
     this.finishTimer = setTimeout(() => {
       if (!this.finished) this.complete('reply-timeout');
     }, 6000);
+    this.pump(); // 立即发出剩余帧 + status=2，不等下一个 40ms tick
   }
 
   cancel() {
@@ -381,14 +409,18 @@ class VoiceSession {
   }
 
   teardownAudio() {
-    try { if (this.processor) { this.processor.onaudioprocess = null; this.processor.disconnect(); } } catch (e) { /* ignore */ }
+    try {
+      if (this.node) {
+        this.node.port.onmessage = null;
+        try { this.node.port.postMessage({ type: 'stop' }); } catch (e) { /* ignore */ }
+        this.node.disconnect();
+      }
+    } catch (e) { /* ignore */ }
     try { if (this.source) this.source.disconnect(); } catch (e) { /* ignore */ }
-    try { if (this.sink) this.sink.disconnect(); } catch (e) { /* ignore */ }
     try { if (this.stream) this.stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
     try { if (this.ctx && this.ctx.state !== 'closed') this.ctx.close().catch(() => {}); } catch (e) { /* ignore */ }
-    this.processor = null;
+    this.node = null;
     this.source = null;
-    this.sink = null;
     this.stream = null;
     this.ctx = null;
   }
@@ -475,11 +507,7 @@ async function testIflytekConnection(cfg) {
     ws.onopen = () => {
       opened = true;
       try {
-        const lang = cfg.language || 'zh_cn';
-        const business = {
-          language: lang, domain: 'iat', accent: 'mandarin',
-          eos: 2000, ptt: 1, rlang: 'zh-cn', nunum: 1,
-        };
+        const business = DSV.buildBusinessParams(cfg, { eos: 2000 });
         ws.send(JSON.stringify({
           common: { app_id: cfg.appId },
           business,
@@ -541,13 +569,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'offscreen:start') {
     if (session) { try { session.cancel(); } catch (e) { /* ignore */ } }
     const cfg = msg.config || {};
+    const ended = (s) => releaseSession(s);
     session = new VoiceSession(cfg, {
       onState: (phase) => emit('onState', { phase, t: Date.now() }, tabId),
       onPartial: (text) => emit('onPartial', { text, t: Date.now() }, tabId),
-      onFinal: (text, reason) => emit('onFinal', { text, reason, t: Date.now() }, tabId),
-      onEmpty: (reason) => emit('onEmpty', { reason, t: Date.now() }, tabId),
-      onError: (message, code) => emit('onError', { message, code: code || '', t: Date.now() }, tabId),
-      onCancelled: () => emit('onCancelled', { t: Date.now() }, tabId),
+      onFinal: (text, reason) => { emit('onFinal', { text, reason, t: Date.now() }, tabId); ended(session); },
+      onEmpty: (reason) => { emit('onEmpty', { reason, t: Date.now() }, tabId); ended(session); },
+      onError: (message, code) => { emit('onError', { message, code: code || '', t: Date.now() }, tabId); ended(session); },
+      onCancelled: () => { emit('onCancelled', { t: Date.now() }, tabId); ended(session); },
     }, tabId);
     session.start();
     return;
@@ -555,14 +584,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'offscreen:stop') {
     if (tabId != null && session && session.tabId !== tabId) return; // 不是该标签页的会话
-    if (!session || session.finished) { emit('onCancelled', {}, tabId); return; }
+    if (!session) return; // 无会话：无事件可补发
+    if (session.finished) return; // 终态会话不再补发取消事件，避免覆盖成功提示
     session.stop('user');
     return;
   }
 
   if (msg.type === 'offscreen:cancel') {
     if (tabId != null && session && session.tabId !== tabId) return; // 不是该标签页的会话
-    if (!session || session.finished) { emit('onCancelled', {}, tabId); return; }
+    if (!session) return; // 无会话：无事件可补发
+    if (session.finished) return; // 终态会话不再补发取消事件，避免覆盖成功提示
     session.cancel();
     return;
   }

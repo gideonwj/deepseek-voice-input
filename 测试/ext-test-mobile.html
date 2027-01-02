@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DSV 扩展移动端模拟 DeepSeek 页面（本地测试）</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #17181b; color: #e5e7eb; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+    #other { position: fixed; left: 16px; top: 16px; color: #6b7280; font-size: 13px; }
+    /* 全宽底部输入条：左右各留 8px，移动端 sticky 风格 */
+    #fake-composer {
+      position: fixed; left: 8px; right: 8px; bottom: 8px;
+      display: block;
+    }
+    #fake-input {
+      width: 100%; box-sizing: border-box; min-height: 76px; resize: none;
+      font-size: 16px; padding: 12px 14px 52px;
+      border: 1px solid #3a3c41; border-radius: 20px; background: #242528;
+      color: #f3f4f6; outline: none; font-family: inherit;
+    }
+    #fake-input::placeholder { color: #7b8089; }
+    /* 输入条右下角按钮组：两个 42px 圆形按钮共享 ≤280 宽父容器，便于内嵌挂载命中 */
+    #fake-toolbar {
+      position: absolute; right: 10px; bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+      width: fit-content; max-width: 260px;
+    }
+    .fake-icon {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: transparent; display: inline-flex; align-items: center; justify-content: center;
+      color: #9ca3af; font-size: 18px;
+    }
+    .fake-icon:hover { background: rgba(128,128,128,.18); }
+    #fake-send {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #4d6bfe; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="other">点空白处测试关闭面板</div>
+  <div id="fake-composer">
+    <textarea id="fake-input" placeholder="给 DeepSeek 发送消息"></textarea>
+    <div id="fake-toolbar">
+      <div role="button" class="fake-icon" id="fake-attach" title="附件">📎</div>
+      <div role="button" class="fake-icon" id="fake-send" title="发送">↑</div>
+    </div>
+  </div>
+
+  <script>
+    // 扩展 content script 由 manifest 自动注入（测试临时 manifest 匹配本页 http 源）。
+    // 本页只暴露状态与元素坐标；所有点击由 ext-responsive-test.mjs 通过 CDP 发真实触摸/鼠标事件。
+    const t0 = Date.now();
+    let wired = false;
+
+    // v1.1.0 起面板使用 closed Shadow DOM，页面脚本读不到 hostEl.shadowRoot；
+    // content script 仅在 127.0.0.1/localhost 测试页暴露只读 postMessage 查询桥（正式站点不挂载）。
+    const rpcPending = new Map();
+    let rpcSeq = 0;
+    window.addEventListener('message', (ev) => {
+      const d = ev.data;
+      if (d && d.__dsvTestRes === true && rpcPending.has(d.id)) {
+        const fn = rpcPending.get(d.id);
+        rpcPending.delete(d.id);
+        fn(d);
+      }
+    });
+    function rpc(cmd, arg, extra) {
+      return new Promise((resolve, reject) => {
+        const id = ++rpcSeq;
+        rpcPending.set(id, (d) => { if (d.error) reject(new Error(d.error)); else resolve(d.result); });
+        window.postMessage(Object.assign({ __dsvTestReq: true, id, cmd, arg }, extra || {}), '*');
+        setTimeout(() => { if (rpcPending.has(id)) { rpcPending.delete(id); resolve(null); } }, 2500);
+      });
+    }
+    window.__dsvTest = {
+      state: () => rpc('state'),
+      rect: (id) => rpc('rect', id),
+      q: (sel, prop) => rpc('q', sel, prop ? { prop } : null),
+      attr: (sel, name) => rpc('attr', sel, { name }),
+    };
+    window.__dsvRect = (id) => rpc('rect', id);
+    window.__dsvState = () => rpc('state').then((s) => s ? Object.assign({}, s, { inlineMicParentId: s.inlineMicParentId || '', at: Date.now() - t0 }) : s);
+
+    // 页面内视口探针：供响应式测试读取真实 inner / documentElement / visualViewport 尺寸
+    window.__layoutProbe = () => ({
+      innerW: window.innerWidth,
+      innerH: window.innerHeight,
+      docClientW: document.documentElement.clientWidth,
+      docClientH: document.documentElement.clientHeight,
+      vv: window.visualViewport ? { w: window.visualViewport.width, h: window.visualViewport.height, t: window.visualViewport.offsetTop } : null,
+    });
+
+    function wire() {
+      if (window.__DSV_WIRED) return;
+      rpc('state').then((s) => {
+        if (s) { window.__DSV_WIRED = true; window.__DSV_READY = true; }
+      }).catch(() => {});
+    }
+
+    const timer = setInterval(() => {
+      if (!wired) { wire(); wired = !!window.__DSV_WIRED; }
+      if (wired) { window.__DSV_READY = true; clearInterval(timer); }
+      if (Date.now() - t0 > 6000) { clearInterval(timer); window.__DSV_READY = true; }
+    }, 60);
+
+    window.addEventListener('error', (e) => {
+      const el = document.getElementById('other');
+      if (el) el.textContent = 'PAGE ERROR: ' + e.message;
+    });
+  </script>
+</body>
+</html>

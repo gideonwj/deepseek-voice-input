@@ -1,0 +1,314 @@
+{
+  "schema": "dsv-real-link-benchmark-v1",
+  "date": "2027-01-02T03:10:50.892Z",
+  "envLabel": "Windows-local",
+  "repoCommit": "5836c2b",
+  "platform": "win32",
+  "browserPath": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "endpoint": "wss://iat-api.xfyun.cn/v2/iat",
+  "chain": "real-xfyun",
+  "audio": "offline TTS WAV via --use-file-for-fake-audio-capture (not played through speakers)",
+  "note": "真实讯飞密钥链路；凭据仅存在于内存与临时浏览器 profile，结束后删除；JSON/日志不含凭据。",
+  "sampleConfig": {
+    "warmup": 1,
+    "interact": 12
+  },
+  "backends": {
+    "ext": {
+      "summary": {
+        "key_to_first_text": {
+          "n": 12,
+          "p50": 1054,
+          "p95": 1149,
+          "min": 1043,
+          "max": 1149,
+          "mean": 1063.9
+        },
+        "finish_to_last_text": {
+          "n": 12,
+          "p50": 232,
+          "p95": 311,
+          "min": 136,
+          "max": 311,
+          "mean": 218.6
+        },
+        "finish_idle": {
+          "n": 12,
+          "p50": 234,
+          "p95": 315,
+          "min": 139,
+          "max": 315,
+          "mean": 220.8
+        },
+        "non_empty_final_texts": 12
+      },
+      "warmup": {
+        "key_to_first_text_ms": 1513,
+        "finish_to_last_text_ms": 349,
+        "finish_idle_ms": 354,
+        "first_text": "你",
+        "final_text": "你好，今天天气真不错。",
+        "first_text_len": 1,
+        "final_text_len": 11
+      },
+      "records": [
+        {
+          "key_to_first_text_ms": 1065,
+          "finish_to_last_text_ms": 147,
+          "finish_idle_ms": 148,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1043,
+          "finish_to_last_text_ms": 279,
+          "finish_idle_ms": 280,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1047,
+          "finish_to_last_text_ms": 136,
+          "finish_idle_ms": 139,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1067,
+          "finish_to_last_text_ms": 161,
+          "finish_idle_ms": 163,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1046,
+          "finish_to_last_text_ms": 232,
+          "finish_idle_ms": 234,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1080,
+          "finish_to_last_text_ms": 272,
+          "finish_idle_ms": 273,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1048,
+          "finish_to_last_text_ms": 311,
+          "finish_idle_ms": 315,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1057,
+          "finish_to_last_text_ms": 211,
+          "finish_idle_ms": 213,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1054,
+          "finish_to_last_text_ms": 234,
+          "finish_idle_ms": 236,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1049,
+          "finish_to_last_text_ms": 153,
+          "finish_idle_ms": 155,
+          "first_text": "你",
+          "final_text": "你好，今天天气。",
+          "first_text_len": 1,
+          "final_text_len": 8
+        },
+        {
+          "key_to_first_text_ms": 1062,
+          "finish_to_last_text_ms": 253,
+          "finish_idle_ms": 258,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1149,
+          "finish_to_last_text_ms": 234,
+          "finish_idle_ms": 236,
+          "first_text": "你",
+          "final_text": "你好，今天天气真不。",
+          "first_text_len": 1,
+          "final_text_len": 10
+        }
+      ]
+    },
+    "user": {
+      "summary": {
+        "key_to_first_text": {
+          "n": 12,
+          "p50": 1073,
+          "p95": 1105,
+          "min": 1054,
+          "max": 1105,
+          "mean": 1073.9
+        },
+        "finish_to_last_text": {
+          "n": 12,
+          "p50": 159,
+          "p95": 354,
+          "min": 145,
+          "max": 354,
+          "mean": 201.3
+        },
+        "finish_idle": {
+          "n": 12,
+          "p50": 162,
+          "p95": 357,
+          "min": 146,
+          "max": 357,
+          "mean": 203.2
+        },
+        "non_empty_final_texts": 12
+      },
+      "warmup": {
+        "key_to_first_text_ms": 1104,
+        "finish_to_last_text_ms": 150,
+        "finish_idle_ms": 157,
+        "first_text": "你",
+        "final_text": "你好，今天天气真。",
+        "first_text_len": 1,
+        "final_text_len": 9
+      },
+      "records": [
+        {
+          "key_to_first_text_ms": 1073,
+          "finish_to_last_text_ms": 354,
+          "finish_idle_ms": 357,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1065,
+          "finish_to_last_text_ms": 332,
+          "finish_idle_ms": 333,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1070,
+          "finish_to_last_text_ms": 220,
+          "finish_idle_ms": 221,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1074,
+          "finish_to_last_text_ms": 158,
+          "finish_idle_ms": 161,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1073,
+          "finish_to_last_text_ms": 152,
+          "finish_idle_ms": 156,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1094,
+          "finish_to_last_text_ms": 204,
+          "finish_idle_ms": 205,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1069,
+          "finish_to_last_text_ms": 208,
+          "finish_idle_ms": 209,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1054,
+          "finish_to_last_text_ms": 181,
+          "finish_idle_ms": 183,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1105,
+          "finish_to_last_text_ms": 154,
+          "finish_idle_ms": 155,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1075,
+          "finish_to_last_text_ms": 145,
+          "finish_idle_ms": 146,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1076,
+          "finish_to_last_text_ms": 148,
+          "finish_idle_ms": 150,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        },
+        {
+          "key_to_first_text_ms": 1059,
+          "finish_to_last_text_ms": 159,
+          "finish_idle_ms": 162,
+          "first_text": "你",
+          "final_text": "你好，今天天气真。",
+          "first_text_len": 1,
+          "final_text_len": 9
+        }
+      ]
+    }
+  }
+}

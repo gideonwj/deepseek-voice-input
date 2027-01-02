@@ -1,0 +1,29 @@
+[real-bench] backend=ext repo=D:\GitHub开源\deepseek-voice-input commit=5836c2b n=12
+[real-bench] ext 1/12: key→首字=1065ms 完成→末字=147ms 空闲=148ms 文本="你好，今天天气真。"
+[real-bench] ext 2/12: key→首字=1043ms 完成→末字=279ms 空闲=280ms 文本="你好，今天天气真。"
+[real-bench] ext 3/12: key→首字=1047ms 完成→末字=136ms 空闲=139ms 文本="你好，今天天气真。"
+[real-bench] ext 4/12: key→首字=1067ms 完成→末字=161ms 空闲=163ms 文本="你好，今天天气真。"
+[real-bench] ext 5/12: key→首字=1046ms 完成→末字=232ms 空闲=234ms 文本="你好，今天天气真。"
+[real-bench] ext 6/12: key→首字=1080ms 完成→末字=272ms 空闲=273ms 文本="你好，今天天气真。"
+[real-bench] ext 7/12: key→首字=1048ms 完成→末字=311ms 空闲=315ms 文本="你好，今天天气真。"
+[real-bench] ext 8/12: key→首字=1057ms 完成→末字=211ms 空闲=213ms 文本="你好，今天天气真。"
+[real-bench] ext 9/12: key→首字=1054ms 完成→末字=234ms 空闲=236ms 文本="你好，今天天气真。"
+[real-bench] ext 10/12: key→首字=1049ms 完成→末字=153ms 空闲=155ms 文本="你好，今天天气。"
+[real-bench] ext 11/12: key→首字=1062ms 完成→末字=253ms 空闲=258ms 文本="你好，今天天气真。"
+[real-bench] ext 12/12: key→首字=1149ms 完成→末字=234ms 空闲=236ms 文本="你好，今天天气真不。"
+[real-bench] ext summary: {"key_to_first_text":{"n":12,"p50":1054,"p95":1149,"min":1043,"max":1149,"mean":1063.9},"finish_to_last_text":{"n":12,"p50":232,"p95":311,"min":136,"max":311,"mean":218.6},"finish_idle":{"n":12,"p50":234,"p95":315,"min":139,"max":315,"mean":220.8},"non_empty_final_texts":12}
+[real-bench] backend=user repo=D:\GitHub开源\deepseek-voice-input commit=5836c2b n=12
+[real-bench] user 1/12: key→首字=1073ms 完成→末字=354ms 空闲=357ms 文本="你好，今天天气真。"
+[real-bench] user 2/12: key→首字=1065ms 完成→末字=332ms 空闲=333ms 文本="你好，今天天气真。"
+[real-bench] user 3/12: key→首字=1070ms 完成→末字=220ms 空闲=221ms 文本="你好，今天天气真。"
+[real-bench] user 4/12: key→首字=1074ms 完成→末字=158ms 空闲=161ms 文本="你好，今天天气真。"
+[real-bench] user 5/12: key→首字=1073ms 完成→末字=152ms 空闲=156ms 文本="你好，今天天气真。"
+[real-bench] user 6/12: key→首字=1094ms 完成→末字=204ms 空闲=205ms 文本="你好，今天天气真。"
+[real-bench] user 7/12: key→首字=1069ms 完成→末字=208ms 空闲=209ms 文本="你好，今天天气真。"
+[real-bench] user 8/12: key→首字=1054ms 完成→末字=181ms 空闲=183ms 文本="你好，今天天气真。"
+[real-bench] user 9/12: key→首字=1105ms 完成→末字=154ms 空闲=155ms 文本="你好，今天天气真。"
+[real-bench] user 10/12: key→首字=1075ms 完成→末字=145ms 空闲=146ms 文本="你好，今天天气真。"
+[real-bench] user 11/12: key→首字=1076ms 完成→末字=148ms 空闲=150ms 文本="你好，今天天气真。"
+[real-bench] user 12/12: key→首字=1059ms 完成→末字=159ms 空闲=162ms 文本="你好，今天天气真。"
+[real-bench] user summary: {"key_to_first_text":{"n":12,"p50":1073,"p95":1105,"min":1054,"max":1105,"mean":1073.9},"finish_to_last_text":{"n":12,"p50":159,"p95":354,"min":145,"max":354,"mean":201.3},"finish_idle":{"n":12,"p50":162,"p95":357,"min":146,"max":357,"mean":203.2},"non_empty_final_texts":12}
+[real-bench] saved D:\GitHub开源\deepseek-voice-input\性能基准\真实链路-优化后-Windows.json

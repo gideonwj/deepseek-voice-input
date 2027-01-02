@@ -1,0 +1,1045 @@
+{
+  "meta": {
+    "envLabel": "Windows-local",
+    "platform": "win32",
+    "node": "v22.23.2",
+    "browserPath": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "startedAt": "2027-01-01T23:23:59.402Z",
+    "httpPort": 58738,
+    "sampleConfig": {
+      "warm": 15,
+      "interact": 25,
+      "cold": 10,
+      "autosend": 20,
+      "update": 3,
+      "updateDelayMs": 1500
+    },
+    "note": "mock 讯飞链路（本机回环 + 固定 80ms/60ms 结果节奏）；真实讯飞链路未包含，由主代理/用户另行执行。"
+  },
+  "backends": {
+    "ext": {
+      "warm": [
+        28.5,
+        20,
+        27.2,
+        31.1,
+        23.1,
+        19.6,
+        19.2,
+        22.7,
+        24.4,
+        24.4,
+        20.2,
+        21.2,
+        22.1,
+        22.3,
+        19.5
+      ],
+      "cold": {
+        "nav_to_mount": [
+          48,
+          81,
+          95,
+          77,
+          70.3,
+          94,
+          74.5,
+          76.6,
+          76,
+          72
+        ],
+        "launch_to_mount": [
+          635.8,
+          592,
+          616.1,
+          639.5,
+          635.1,
+          589.7,
+          562.3,
+          543.4,
+          584.1,
+          667.5
+        ]
+      },
+      "interactions": [
+        {
+          "key_to_first_audio_ms": 115,
+          "key_to_first_text_ms": 177,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 118,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 183,
+          "finish_idle_ms": 198,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 98,
+          "key_to_first_text_ms": 203,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 122,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 185,
+          "finish_idle_ms": 199,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 103,
+          "key_to_first_text_ms": 201,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 129,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 192,
+          "finish_idle_ms": 207,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 107,
+          "key_to_first_text_ms": 203,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 133,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 196,
+          "finish_idle_ms": 211,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 98,
+          "key_to_first_text_ms": 206,
+          "first_interim_send_to_input_ms": 4,
+          "stop_to_firstchar_ms": 103,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 165,
+          "finish_idle_ms": 180,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 114,
+          "key_to_first_text_ms": 220,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 102,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 164,
+          "finish_idle_ms": 179,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 109,
+          "key_to_first_text_ms": 654,
+          "first_interim_send_to_input_ms": 451,
+          "stop_to_firstchar_ms": 140,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 203,
+          "finish_idle_ms": 204,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 17
+        },
+        {
+          "key_to_first_audio_ms": 110,
+          "key_to_first_text_ms": 172,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 103,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 166,
+          "finish_idle_ms": 168,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 93,
+          "key_to_first_text_ms": 205,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 138,
+          "stop_firstchar_send_to_input_ms": 5,
+          "finish_to_final_text_ms": 199,
+          "finish_idle_ms": 213,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 106,
+          "key_to_first_text_ms": 166,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 128,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 192,
+          "finish_idle_ms": 207,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 103,
+          "key_to_first_text_ms": 206,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 100,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 164,
+          "finish_idle_ms": 167,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 109,
+          "key_to_first_text_ms": 171,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 132,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 196,
+          "finish_idle_ms": 198,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 102,
+          "key_to_first_text_ms": 163,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 104,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 169,
+          "finish_idle_ms": 171,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 98,
+          "key_to_first_text_ms": 170,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 90,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 154,
+          "finish_idle_ms": 168,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 157,
+          "key_to_first_text_ms": 262,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 101,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 163,
+          "finish_idle_ms": 165,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 117,
+          "key_to_first_text_ms": 204,
+          "first_interim_send_to_input_ms": 4,
+          "stop_to_firstchar_ms": 103,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 166,
+          "finish_idle_ms": 182,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 100,
+          "key_to_first_text_ms": 206,
+          "first_interim_send_to_input_ms": 3,
+          "stop_to_firstchar_ms": 107,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 170,
+          "finish_idle_ms": 186,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 107,
+          "key_to_first_text_ms": 202,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 104,
+          "stop_firstchar_send_to_input_ms": 3,
+          "finish_to_final_text_ms": 168,
+          "finish_idle_ms": 169,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 107,
+          "key_to_first_text_ms": 170,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 135,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 198,
+          "finish_idle_ms": 214,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 110,
+          "key_to_first_text_ms": 172,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 104,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 166,
+          "finish_idle_ms": 182,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 102,
+          "key_to_first_text_ms": 207,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 138,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 203,
+          "finish_idle_ms": 205,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 104,
+          "key_to_first_text_ms": 217,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 102,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 167,
+          "finish_idle_ms": 169,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 108,
+          "key_to_first_text_ms": 203,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 114,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 180,
+          "finish_idle_ms": 194,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 118,
+          "key_to_first_text_ms": 218,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 111,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 174,
+          "finish_idle_ms": 176,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 98,
+          "key_to_first_text_ms": 162,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 111,
+          "stop_firstchar_send_to_input_ms": 3,
+          "finish_to_final_text_ms": 174,
+          "finish_idle_ms": 177,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        }
+      ],
+      "autosend": [
+        371,
+        394,
+        381,
+        381,
+        388,
+        403,
+        356,
+        391,
+        753,
+        363,
+        386,
+        377,
+        367,
+        398,
+        390,
+        387,
+        375,
+        384,
+        387,
+        406
+      ],
+      "updateBlocking": [
+        {
+          "mount_nav_to_root_ms": 77,
+          "request_start_after_seed_ms": 1179,
+          "request_done_after_seed_ms": 2694,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 49.8,
+          "request_start_after_seed_ms": 626,
+          "request_done_after_seed_ms": 2137,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 40.7,
+          "request_start_after_seed_ms": 700,
+          "request_done_after_seed_ms": 2200,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "interactionWarmup": {
+        "key_to_first_audio_ms": 361,
+        "key_to_first_text_ms": 453,
+        "first_interim_send_to_input_ms": 2,
+        "stop_to_firstchar_ms": 122,
+        "stop_firstchar_send_to_input_ms": 3,
+        "finish_to_final_text_ms": 185,
+        "finish_idle_ms": 190,
+        "panel_open_ms": 19,
+        "first_frame_bytes": 1280,
+        "frames_before_stop": 13
+      },
+      "autosendWarmup": 377,
+      "summary": {
+        "cold_nav_to_mount": {
+          "n": 10,
+          "p50": 76,
+          "p95": 95,
+          "min": 48,
+          "max": 95,
+          "mean": 76.4
+        },
+        "cold_launch_to_mount": {
+          "n": 10,
+          "p50": 592,
+          "p95": 667.5,
+          "min": 543.4,
+          "max": 667.5,
+          "mean": 606.5
+        },
+        "warm_reload_to_mount": {
+          "n": 15,
+          "p50": 22.3,
+          "p95": 31.1,
+          "min": 19.2,
+          "max": 31.1,
+          "mean": 23
+        },
+        "key_to_first_audio": {
+          "n": 25,
+          "p50": 107,
+          "p95": 118,
+          "min": 93,
+          "max": 157,
+          "mean": 107.7
+        },
+        "key_to_first_text": {
+          "n": 25,
+          "p50": 203,
+          "p95": 262,
+          "min": 162,
+          "max": 654,
+          "mean": 213.6
+        },
+        "first_interim_send_to_input": {
+          "n": 25,
+          "p50": 2,
+          "p95": 4,
+          "min": 1,
+          "max": 451,
+          "mean": 19.7
+        },
+        "stop_to_firstchar": {
+          "n": 25,
+          "p50": 111,
+          "p95": 138,
+          "min": 90,
+          "max": 140,
+          "mean": 114.9
+        },
+        "stop_firstchar_send_to_input": {
+          "n": 25,
+          "p50": 2,
+          "p95": 3,
+          "min": 1,
+          "max": 5,
+          "mean": 1.9
+        },
+        "finish_to_final_text": {
+          "n": 25,
+          "p50": 174,
+          "p95": 203,
+          "min": 154,
+          "max": 203,
+          "mean": 178.3
+        },
+        "finish_idle": {
+          "n": 25,
+          "p50": 182,
+          "p95": 213,
+          "min": 165,
+          "max": 214,
+          "mean": 187.6
+        },
+        "panel_open": {
+          "n": 25,
+          "p50": 16,
+          "p95": 17,
+          "min": 14,
+          "max": 17,
+          "mean": 15.7
+        },
+        "autosend": {
+          "n": 20,
+          "p50": 386,
+          "p95": 406,
+          "min": 356,
+          "max": 753,
+          "mean": 401.9
+        },
+        "update_mount_before_request_done": 3,
+        "update_samples": 3
+      }
+    },
+    "user": {
+      "warm": [
+        20.2,
+        16.8,
+        14,
+        15.9,
+        21.9,
+        16.1,
+        19,
+        21.8,
+        13.2,
+        17.8,
+        18.1,
+        17.7,
+        14,
+        17.5,
+        15.4
+      ],
+      "cold": {
+        "nav_to_mount": [
+          48.8,
+          68,
+          67,
+          50.4,
+          52.5,
+          72.4,
+          53.5,
+          56.8,
+          57.5,
+          53.7
+        ],
+        "launch_to_mount": [
+          590.9,
+          605.5,
+          542,
+          582.8,
+          585.9,
+          577.2,
+          583.2,
+          566.8,
+          563.5,
+          565.3
+        ]
+      },
+      "interactions": [
+        {
+          "key_to_first_audio_ms": 137,
+          "key_to_first_text_ms": 249,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 166,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 229,
+          "finish_idle_ms": 231,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 154,
+          "key_to_first_text_ms": 278,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 201,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 263,
+          "finish_idle_ms": 265,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 140,
+          "key_to_first_text_ms": 262,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 178,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 240,
+          "finish_idle_ms": 255,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 122,
+          "key_to_first_text_ms": 201,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 142,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 206,
+          "finish_idle_ms": 221,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 127,
+          "key_to_first_text_ms": 258,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 193,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 255,
+          "finish_idle_ms": 257,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 377,
+          "key_to_first_text_ms": 451,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 176,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 236,
+          "finish_idle_ms": 242,
+          "panel_open_ms": 14,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 406,
+          "key_to_first_text_ms": 513,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 178,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 245,
+          "finish_idle_ms": 297,
+          "panel_open_ms": 5,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 288,
+          "key_to_first_text_ms": 400,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 161,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 228,
+          "finish_idle_ms": 233,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 367,
+          "key_to_first_text_ms": 437,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 100,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 163,
+          "finish_idle_ms": 186,
+          "panel_open_ms": 7,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 225,
+          "key_to_first_text_ms": 345,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 127,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 188,
+          "finish_idle_ms": 195,
+          "panel_open_ms": 10,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 31
+        },
+        {
+          "key_to_first_audio_ms": 1057,
+          "key_to_first_text_ms": 1135,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 141,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 203,
+          "finish_idle_ms": 217,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 21
+        },
+        {
+          "key_to_first_audio_ms": 400,
+          "key_to_first_text_ms": 515,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 162,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 226,
+          "finish_idle_ms": 242,
+          "panel_open_ms": 13,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 374,
+          "key_to_first_text_ms": 494,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 114,
+          "stop_firstchar_send_to_input_ms": 3,
+          "finish_to_final_text_ms": 174,
+          "finish_idle_ms": 178,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 403,
+          "key_to_first_text_ms": 482,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 109,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 172,
+          "finish_idle_ms": 175,
+          "panel_open_ms": 16,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 1055,
+          "key_to_first_text_ms": 1132,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 186,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 254,
+          "finish_idle_ms": 288,
+          "panel_open_ms": 4,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 29
+        },
+        {
+          "key_to_first_audio_ms": 226,
+          "key_to_first_text_ms": 339,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 203,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 267,
+          "finish_idle_ms": 270,
+          "panel_open_ms": 12,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 232,
+          "key_to_first_text_ms": 303,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 115,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 177,
+          "finish_idle_ms": 184,
+          "panel_open_ms": 10,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 222,
+          "key_to_first_text_ms": 343,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 197,
+          "stop_firstchar_send_to_input_ms": 0,
+          "finish_to_final_text_ms": 261,
+          "finish_idle_ms": 266,
+          "panel_open_ms": 13,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 165,
+          "key_to_first_text_ms": 279,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 106,
+          "stop_firstchar_send_to_input_ms": 1,
+          "finish_to_final_text_ms": 168,
+          "finish_idle_ms": 183,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 997,
+          "key_to_first_text_ms": 1111,
+          "first_interim_send_to_input_ms": 0,
+          "stop_to_firstchar_ms": 175,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 243,
+          "finish_idle_ms": 250,
+          "panel_open_ms": 10,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 226,
+          "key_to_first_text_ms": 340,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 193,
+          "stop_firstchar_send_to_input_ms": 3,
+          "finish_to_final_text_ms": 253,
+          "finish_idle_ms": 446,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 399,
+          "key_to_first_text_ms": 525,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 181,
+          "stop_firstchar_send_to_input_ms": 3,
+          "finish_to_final_text_ms": 243,
+          "finish_idle_ms": 245,
+          "panel_open_ms": 13,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        },
+        {
+          "key_to_first_audio_ms": 141,
+          "key_to_first_text_ms": 263,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 131,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 194,
+          "finish_idle_ms": 212,
+          "panel_open_ms": 15,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 138,
+          "key_to_first_text_ms": 260,
+          "first_interim_send_to_input_ms": 1,
+          "stop_to_firstchar_ms": 112,
+          "stop_firstchar_send_to_input_ms": 2,
+          "finish_to_final_text_ms": 174,
+          "finish_idle_ms": 188,
+          "panel_open_ms": 13,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 13
+        },
+        {
+          "key_to_first_audio_ms": 218,
+          "key_to_first_text_ms": 330,
+          "first_interim_send_to_input_ms": 2,
+          "stop_to_firstchar_ms": 180,
+          "stop_firstchar_send_to_input_ms": 3,
+          "finish_to_final_text_ms": 242,
+          "finish_idle_ms": 244,
+          "panel_open_ms": 17,
+          "first_frame_bytes": 1280,
+          "frames_before_stop": 15
+        }
+      ],
+      "autosend": [
+        396,
+        461,
+        457,
+        449,
+        428,
+        437,
+        421,
+        361,
+        454,
+        359,
+        471,
+        459,
+        466,
+        363,
+        398,
+        444,
+        454,
+        462,
+        441,
+        440
+      ],
+      "updateBlocking": [
+        {
+          "mount_nav_to_root_ms": 50.7,
+          "request_start_after_nav_ms": 47.10009765625,
+          "request_done_after_nav_ms": 1548.10009765625,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 74.3,
+          "request_start_after_nav_ms": 71,
+          "request_done_after_nav_ms": 1574,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        },
+        {
+          "mount_nav_to_root_ms": 146.6,
+          "request_start_after_nav_ms": 143.5,
+          "request_done_after_nav_ms": 1647.5,
+          "mount_before_request_done": true,
+          "mount_before_request_start": false,
+          "req_count": 2,
+          "delay_ms": 1500
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+      "interactionWarmup": {
+        "key_to_first_audio_ms": 402,
+        "key_to_first_text_ms": 525,
+        "first_interim_send_to_input_ms": 0,
+        "stop_to_firstchar_ms": 192,
+        "stop_firstchar_send_to_input_ms": 0,
+        "finish_to_final_text_ms": 255,
+        "finish_idle_ms": 262,
+        "panel_open_ms": 14,
+        "first_frame_bytes": 1280,
+        "frames_before_stop": 15
+      },
+      "autosendWarmup": 449,
+      "summary": {
+        "cold_nav_to_mount": {
+          "n": 10,
+          "p50": 53.7,
+          "p95": 72.4,
+          "min": 48.8,
+          "max": 72.4,
+          "mean": 58.1
+        },
+        "cold_launch_to_mount": {
+          "n": 10,
+          "p50": 577.2,
+          "p95": 605.5,
+          "min": 542,
+          "max": 605.5,
+          "mean": 576.3
+        },
+        "warm_reload_to_mount": {
+          "n": 15,
+          "p50": 17.5,
+          "p95": 21.9,
+          "min": 13.2,
+          "max": 21.9,
+          "mean": 17.3
+        },
+        "key_to_first_audio": {
+          "n": 25,
+          "p50": 226,
+          "p95": 1055,
+          "min": 122,
+          "max": 1057,
+          "mean": 343.8
+        },
+        "key_to_first_text": {
+          "n": 25,
+          "p50": 343,
+          "p95": 1132,
+          "min": 201,
+          "max": 1135,
+          "mean": 449.8
+        },
+        "first_interim_send_to_input": {
+          "n": 25,
+          "p50": 0,
+          "p95": 2,
+          "min": 0,
+          "max": 2,
+          "mean": 0.4
+        },
+        "stop_to_firstchar": {
+          "n": 25,
+          "p50": 166,
+          "p95": 201,
+          "min": 100,
+          "max": 203,
+          "mean": 157.1
+        },
+        "stop_firstchar_send_to_input": {
+          "n": 25,
+          "p50": 1,
+          "p95": 3,
+          "min": 0,
+          "max": 3,
+          "mean": 1.3
+        },
+        "finish_to_final_text": {
+          "n": 25,
+          "p50": 229,
+          "p95": 263,
+          "min": 163,
+          "max": 267,
+          "mean": 220.2
+        },
+        "finish_idle": {
+          "n": 25,
+          "p50": 242,
+          "p95": 297,
+          "min": 175,
+          "max": 446,
+          "mean": 238.8
+        },
+        "panel_open": {
+          "n": 25,
+          "p50": 15,
+          "p95": 17,
+          "min": 4,
+          "max": 17,
+          "mean": 13
+        },
+        "autosend": {
+          "n": 20,
+          "p50": 441,
+          "p95": 466,
+          "min": 359,
+          "max": 471,
+          "mean": 431.1
+        },
+        "update_mount_before_request_done": 3,
+        "update_samples": 3
+      }
+    }
+  }
+}

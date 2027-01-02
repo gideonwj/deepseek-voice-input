@@ -1,21 +1,29 @@
-// 用无头 Edge + 本地 mock 讯飞服务，对新版（豆包风格）语音输入界面截图，供预览。
+// 油猴脚本界面辅助预览：无头 Edge + 本地 mock 讯飞服务，对新版（内嵌式）语音输入界面截图。
+// 说明：仓库 预览/ 深色 4 张已替换为真实扩展页面实拍，本脚本只把自动化油猴对照图输出到
+// 测试输出/自动截图-油猴/，不覆盖 预览/；输出深色 3 张 + 浅色 3 张（前缀「浅色-」）。
+// 扩展自动化对照图由 ext-screenshot.mjs 输出到 测试输出/自动截图/。均为 1280×800 PNG。
+// 用法：在 测试 目录执行 node screenshot.mjs
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
+import { findBrowserPath, killBrowser, extraBrowserArgs, spawnOpts } from './browser-utils.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
-const outDir = path.join(root, '预览');
+const outDir = path.join(root, '测试输出', '自动截图-油猴');
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const WIDTH = 1280;
+const HEIGHT = 800;
+
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost');
-  if (u.pathname === '/preview.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(fs.readFileSync(path.join(here, 'preview-page.html'))); }
+  if (u.pathname === '/preview.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(fs.readFileSync(path.join(here, 'preview-page.html'))); }
   else if (u.pathname === '/deepseek-voice.user.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }); res.end(fs.readFileSync(path.join(root, 'deepseek-voice.user.js'))); }
   else { res.writeHead(404); res.end('nf'); }
 });
@@ -44,12 +52,14 @@ wss.on('connection', (ws) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const httpPort = server.address().port;
 
-const edgePath = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find((p) => fs.existsSync(p));
+const edgePath = findBrowserPath();
+if (!edgePath) { console.error('找不到可用浏览器（可设置环境变量 DSV_BROWSER 指定浏览器可执行文件）'); process.exit(2); }
 const dbgPort = await new Promise((resolve) => { const s = http.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const profileDir = path.join(os.tmpdir(), 'dsv-shot-' + Date.now());
-const edge = spawn(edgePath, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', '--window-size=1280,860', '--force-device-scale-factor=1', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${profileDir}`, `http://127.0.0.1:${httpPort}/preview.html`], { stdio: 'ignore' });
+const edge = spawn(edgePath, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', `--window-size=${WIDTH},${HEIGHT}`, '--force-device-scale-factor=1', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', `--remote-debugging-port=${dbgPort}`, `--user-data-dir=${profileDir}`, ...extraBrowserArgs(), `http://127.0.0.1:${httpPort}/preview.html`], spawnOpts());
 
 let cdp;
+let exitCode = 0;
 try {
   let target = null;
   for (let i = 0; i < 80 && !target; i++) {
@@ -65,6 +75,7 @@ try {
   let id = 0; const pending = new Map();
   cdp.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } };
   const send = (method, params = {}) => new Promise((resolve) => { const i = ++id; pending.set(i, resolve); cdp.send(JSON.stringify({ id: i, method, params })); });
+  await send('Page.enable');
   const evalJs = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); return r.result && r.result.result ? r.result.result.value : undefined; };
   const click = async (x, y, button = 'left') => {
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
@@ -72,43 +83,60 @@ try {
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, buttons: 0, clickCount: 1 });
   };
   const shot = async (name) => {
-    const r = await send('Page.captureScreenshot', { format: 'png' });
+    const r = await send('Page.captureScreenshot', {
+      format: 'png', fromSurface: true, captureBeyondViewport: false,
+      clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT, scale: 1 },
+    });
     const p = path.join(outDir, name);
     fs.writeFileSync(p, Buffer.from(r.result.data, 'base64'));
-    console.log('saved', p);
+    const buf = fs.readFileSync(p);
+    const w = buf.readUInt32BE(16);
+    const h = buf.readUInt32BE(20);
+    console.log(`saved ${name} ${w}x${h} ${buf.length} bytes`);
+    if (w !== WIDTH || h !== HEIGHT) throw new Error(`截图尺寸不是 ${WIDTH}x${HEIGHT}: ${w}x${h}`);
   };
   const micCenter = async () => evalJs(`(() => { const r = document.getElementById('dsv-inline-mic').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
 
-  for (let i = 0; i < 60; i++) { if (await evalJs('window.__DSV_READY === true && !!document.getElementById("dsv-inline-mic")')) break; await sleep(150); }
-  await sleep(700);
-  await shot('1-空闲-输入框内麦克风.png');
+  async function shootTheme(theme, prefix) {
+    const pageTheme = theme === 'light' ? 'light' : 'dark';
+    await send('Page.navigate', { url: `http://127.0.0.1:${httpPort}/preview.html?theme=${theme}&pageTheme=${pageTheme}` });
+    for (let i = 0; i < 60; i++) { if (await evalJs('window.__DSV_READY === true && !!document.getElementById("dsv-inline-mic")')) break; await sleep(150); }
+    await sleep(700);
+    await shot(`${prefix}1-空闲-输入框内麦克风.png`);
 
-  const m = await micCenter();
-  await click(m.x, m.y);
-  for (let i = 0; i < 80; i++) {
-    const v = await evalJs('document.getElementById("fake-input").value');
-    if (v && v.includes('走走吧')) break;
-    await sleep(100);
+    const m = await micCenter();
+    await click(m.x, m.y);
+    for (let i = 0; i < 80; i++) {
+      const v = await evalJs('document.getElementById("fake-input").value');
+      if (v && v.includes('走走吧')) break;
+      await sleep(100);
+    }
+    await sleep(350);
+    await shot(`${prefix}2-录音中-声波胶囊-文字实时流入.png`);
+
+    // 取消
+    const cancelRect = await evalJs('(() => { const h = document.getElementById("dsv-root").shadowRoot; const r = h.getElementById("cap-cancel").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()');
+    await click(cancelRect.x, cancelRect.y);
+    await sleep(1500);
+
+    // 右键打开设置面板
+    const m2 = await micCenter();
+    await click(m2.x, m2.y, 'right');
+    await sleep(500);
+    await shot(`${prefix}3-设置面板.png`);
   }
-  await sleep(350);
-  await shot('2-录音中-声波胶囊-文字实时流入.png');
 
-  // 取消
-  const cancelRect = await evalJs('(() => { const h = document.getElementById("dsv-root").shadowRoot; const r = h.getElementById("cap-cancel").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()');
-  await click(cancelRect.x, cancelRect.y);
-  await sleep(1500);
-
-  // 右键打开设置面板
-  const m2 = await micCenter();
-  await click(m2.x, m2.y, 'right');
-  await sleep(500);
-  await shot('3-设置面板.png');
+  await shootTheme('dark', '');
+  await shootTheme('light', '浅色-');
+} catch (e) {
+  console.error('截图脚本出错:', e && e.stack || e);
+  exitCode = 1;
 } finally {
   try { if (cdp) cdp.close(); } catch (e) { /* ignore */ }
-  try { spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }); } catch (e) { /* ignore */ }
+  killBrowser(edge);
   await sleep(300);
   try { fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { /* ignore */ }
   try { wss.close(); } catch (e) { /* ignore */ }
   server.close();
-  process.exit(0);
+  process.exit(exitCode);
 }

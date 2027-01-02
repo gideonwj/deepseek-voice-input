@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <title>DeepSeek · 语音输入界面预览</title>
+  <script>
+    // 页面底色跟随 URL 查询参数 pageTheme（dark 默认原貌；light 为浅色预览），不读取系统主题。
+    (function () {
+      var p = new URLSearchParams(location.search).get('pageTheme');
+      if (p === 'light') document.documentElement.dataset.pageTheme = 'light';
+    })();
+  </script>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; background: #292a2d; color: #e5e7eb; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
@@ -26,6 +33,19 @@
     .icon-btn svg { width: 19px; height: 19px; display: block; }
     #fake-send { background: #4d6bfe; color: #fff; }
     .footer-note { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 11px; color: #6f747d; white-space: nowrap; }
+    /* ---- 浅色页面（?pageTheme=light）：仅改模拟站点底色/文字/输入框，扩展自身 UI 主题由配置决定 ---- */
+    html[data-page-theme="light"], html[data-page-theme="light"] body { background: #f5f6f8; color: #1f2329; }
+    html[data-page-theme="light"] .brand { color: #4d6bfe; }
+    html[data-page-theme="light"] .pill { border-color: #d9dde3; background: #ffffff; color: #374151; }
+    html[data-page-theme="light"] .greeting { color: #111827; }
+    html[data-page-theme="light"] .sub { color: #6b7280; }
+    html[data-page-theme="light"] .suggest { background: #ffffff; border-color: #e2e6ec; color: #374151; }
+    html[data-page-theme="light"] #fake-input { background: #ffffff; border-color: #d4d9e0; color: #111827; }
+    html[data-page-theme="light"] #fake-input::placeholder { color: #9ca3af; }
+    html[data-page-theme="light"] .chip { background: #f0f2f5; border-color: #e2e6ec; color: #4b5563; }
+    html[data-page-theme="light"] .icon-btn { color: #6b7280; }
+    html[data-page-theme="light"] #fake-send { background: #4d6bfe; color: #fff; }
+    html[data-page-theme="light"] .footer-note { color: #9ca3af; }
   </style>
 </head>
 <body>

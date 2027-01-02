@@ -1,10 +1,10 @@
-# 打包扩展：dist\deepseek-voice-input-v1.1.0.zip（zip 根目录直接是 manifest.json，不含测试/node_modules）
+# 打包扩展：dist\deepseek-voice-input-v2.1.0.zip（zip 根目录直接是 manifest.json，不含测试/node_modules）
 # 用法：pwsh -File ext-pack.ps1
 $ErrorActionPreference = 'Stop'
 $base = Split-Path -Parent $PSScriptRoot
 $extDir = Join-Path $base 'extension'
 $distDir = Join-Path $base 'dist'
-$version = '1.1.0'
+$version = '2.1.0'
 $zipName = "deepseek-voice-input-v$version.zip"
 $zipPath = Join-Path $distDir $zipName
 $stage = Join-Path $distDir 'stage'
@@ -22,12 +22,18 @@ $runtimeFiles = @(
   'options.js',
   'options.css',
   'shared\core.js',
+  'shared\selectors.js',
+  'shared\layout.js',
+  'shared\pcm-worklet.js',
   'content\content.js',
   'icons\16.png',
   'icons\32.png',
   'icons\48.png',
   'icons\128.png'
 )
+
+# 根目录许可文件（与 manifest.json 并列放到 zip 根目录：Apache-2.0 全文 / 文档 CC BY 4.0 声明 / NOTICE）
+$rootLicenseFiles = @('LICENSE', 'LICENSE-DOCS.md', 'NOTICE.md')
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -39,6 +45,12 @@ foreach ($rel in $runtimeFiles) {
   $dstParent = Split-Path -Parent $dst
   New-Item -ItemType Directory -Force -Path $dstParent | Out-Null
   Copy-Item $src $dst -Force
+}
+
+foreach ($rel in $rootLicenseFiles) {
+  $src = Join-Path $base $rel
+  if (-not (Test-Path $src)) { throw "缺少许可文件：$src" }
+  Copy-Item $src (Join-Path $stage $rel) -Force
 }
 
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }

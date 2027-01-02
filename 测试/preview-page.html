@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <title>DeepSeek · 讯飞语音输入界面预览</title>
+  <script>
+    // pageTheme 控制模拟站点底色（dark 默认原貌，light 浅色）；theme 写入内嵌 dsv_config_v1.theme，供油猴脚本读取。
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('pageTheme') === 'light') document.documentElement.dataset.pageTheme = 'light';
+    })();
+  </script>
   <style>
     html, body { margin: 0; height: 100%; background: #292a2d; color: #e5e7eb; font-family: "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
     .greet { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font-size: 26px; font-weight: 600; color: #f3f4f6; letter-spacing: .5px; }
@@ -13,6 +20,14 @@
     .fake-icon { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #9aa0a8; font-size: 17px; }
     #fake-send { background: #4d6bfe; color: #fff; }
     #other { position: fixed; left: 30px; top: 24px; color: #6b7280; font-size: 12px; }
+    /* ---- 浅色页面（?pageTheme=light） ---- */
+    html[data-page-theme="light"], html[data-page-theme="light"] body { background: #f5f6f8; color: #1f2329; }
+    html[data-page-theme="light"] .greet { color: #111827; }
+    html[data-page-theme="light"] #fake-input { background: #ffffff; border-color: #d4d9e0; color: #111827; }
+    html[data-page-theme="light"] #fake-input::placeholder { color: #9ca3af; }
+    html[data-page-theme="light"] .fake-icon { color: #6b7280; }
+    html[data-page-theme="light"] #fake-send { background: #4d6bfe; color: #fff; }
+    html[data-page-theme="light"] #other { color: #9ca3af; }
   </style>
 </head>
 <body>
@@ -26,9 +41,14 @@
     </div>
   </div>
   <script>
+    const __params = new URLSearchParams(location.search);
+    const __theme = __params.get('theme');
     const store = {
       dsv_test_mode: true,
-      dsv_config_v1: { appId: 'demoapp', apiKey: 'demokey', apiSecret: 'demosecret', language: 'zh_cn', eos: 3000, autoSend: false, endpoint: 'ws://127.0.0.1:' + location.port + '/v2/iat' },
+      dsv_config_v1: Object.assign(
+        { appId: 'demoapp', apiKey: 'demokey', apiSecret: 'demosecret', language: 'zh_cn', eos: 3000, autoSend: false, endpoint: 'ws://127.0.0.1:' + location.port + '/v2/iat' },
+        (__theme === 'light' || __theme === 'dark' || __theme === 'auto') ? { theme: __theme } : {}
+      ),
     };
     window.GM_getValue = (k, d) => (k in store ? store[k] : d);
     window.GM_setValue = (k, v) => { store[k] = v; };

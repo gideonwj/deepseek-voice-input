@@ -1,19 +1,23 @@
-// 生成 v1.1.0 扩展版界面预览/商店截图：独立临时 profile + 无头 Edge + 本地 mock 页面/讯飞服务。
-// 输出到 预览/：三张 DeepSeek 页面截图 + 一张设置页「授权麦克风」截图（均为 1280×800 PNG）。
+// 生成扩展版自动化界面预览：独立临时 profile + 无头 Edge + 本地 mock 页面/讯飞服务。
+// 输出到 测试输出/自动截图/：深色 4 张（空闲 / 录音中 / 设置面板 / 设置页授权麦克风）+ 浅色 4 张（同名前缀「浅色-」），
+// 均为 1280×800 PNG，设置页版本号随 manifest.version。
+// 注意：仓库 预览/ 深色 4 张已是真实 Edge + 真实 DeepSeek 页面实拍，本脚本只生成自动化对照图，不覆盖 预览/。
 // 用法：在 测试 目录执行 node ext-screenshot.mjs
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
+import { findBrowserPath, killBrowser, extraBrowserArgs, spawnOpts } from './browser-utils.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const extSrcDir = path.join(root, 'extension');
 const previewPagePath = path.join(here, 'ext-preview-page.html');
-const outDir = path.join(root, '预览');
+const EXPECTED_VERSION_LABEL = 'v' + JSON.parse(fs.readFileSync(path.join(extSrcDir, 'manifest.json'), 'utf8')).version;
+const outDir = path.join(root, '测试输出', '自动截图');
 fs.mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -77,11 +81,8 @@ wss.on('connection', (ws) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const httpPort = server.address().port;
 
-const edgePath = [
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-].find((p) => fs.existsSync(p));
-if (!edgePath) { console.error('找不到 msedge.exe'); process.exit(2); }
+const edgePath = findBrowserPath();
+if (!edgePath) { console.error('找不到可用浏览器（可设置环境变量 DSV_BROWSER 指定浏览器可执行文件）'); process.exit(2); }
 
 async function freePort() {
   return new Promise((resolve) => {
@@ -148,8 +149,9 @@ class Driver {
       `--disable-extensions-except=${buildDir}`,
       `--remote-debugging-port=${dbgPort}`,
       `--user-data-dir=${this.profileDir}`,
+      ...extraBrowserArgs(),
       'about:blank',
-    ], { stdio: 'ignore' });
+    ], spawnOpts());
   }
 
   async listTargets() {
@@ -265,8 +267,7 @@ class Driver {
 
   kill() {
     for (const c of this.conns.values()) { try { c.cdp.close(); } catch (e) { /* ignore */ } }
-    try { spawnSync('taskkill', ['/PID', String(this.edge.pid), '/T', '/F'], { stdio: 'ignore' }); } catch (e) { /* ignore */ }
-    try { this.edge && this.edge.kill(); } catch (e) { /* ignore */ }
+    killBrowser(this.edge);
     setTimeout(() => {
       for (const d of [this.profileDir, buildDir]) {
         try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch (e) { /* ignore */ }
@@ -285,111 +286,155 @@ try {
   await driver.send('sw', 'Runtime.enable');
   const extId = await driver.evalJs('sw', 'chrome.runtime.id');
   console.log('extension id:', extId);
-  await driver.evalJs('sw', `chrome.storage.local.set(${JSON.stringify({
-    [DSV_KEY]: Object.assign({}, DEMO_CONFIG, { endpoint: `ws://127.0.0.1:${httpPort}/v2/iat` }),
-  })})`);
 
-  /* ---------- 截图 4：扩展设置页（授权麦克风卡片） ---------- */
-  await driver.evalJs('sw', 'chrome.tabs.create({ url: chrome.runtime.getURL("options.html"), active: true })');
-  const optTarget = await driver.findTarget((x) => x.type === 'page' && x.url.includes('options.html'), 10000);
-  if (!optTarget) throw new Error('找不到 options 页目标');
-  await driver.attach('opt', optTarget);
-  await driver.send('opt', 'Runtime.enable');
-  await driver.send('opt', 'Page.enable');
-  await driver.setViewport('opt');
-  for (let i = 0; i < 60; i++) {
-    const ver = await driver.evalJs('opt', 'document.getElementById("version") ? document.getElementById("version").textContent : ""');
-    const st = await driver.evalJs('opt', 'document.getElementById("mic-status") ? document.getElementById("mic-status").textContent : ""');
-    if (ver === 'v1.1.0' && st && !st.includes('检测中')) break;
-    await sleep(150);
+  async function setConfig(theme) {
+    const cfg = Object.assign({}, DEMO_CONFIG, {
+      endpoint: `ws://127.0.0.1:${httpPort}/v2/iat`,
+      theme,
+    });
+    await driver.evalJs('sw', `chrome.storage.local.set(${JSON.stringify({ [DSV_KEY]: cfg })})`);
   }
-  const before = await driver.evalJs('opt', `(() => ({
-    status: document.getElementById('mic-status').textContent,
-    cls: document.getElementById('mic-status').className,
-    btn: document.getElementById('btn-mic-auth').textContent,
-    desc: document.getElementById('mic-desc').textContent,
-  }))()`);
-  console.log('options before auth:', JSON.stringify(before));
-  // 用可见扩展页的真实鼠标点击「授权麦克风」，让页面进入“已授权 + 授权成功”状态（无头假麦克风会自动允许）
-  const authRect = await driver.evalJs('opt', '(() => { const r = document.getElementById("btn-mic-auth").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()');
-  await driver.mouseClick('opt', authRect.x, authRect.y);
-  for (let i = 0; i < 80; i++) {
-    const tip = await driver.evalJs('opt', 'document.getElementById("mic-tip").textContent || ""');
-    if (tip) break;
-    await sleep(100);
-  }
-  await sleep(350);
-  const after = await driver.evalJs('opt', `(() => ({
-    status: document.getElementById('mic-status').textContent,
-    cls: document.getElementById('mic-status').className,
-    btn: document.getElementById('btn-mic-auth').textContent,
-    tip: document.getElementById('mic-tip').textContent,
-    tipCls: document.getElementById('mic-tip').className,
-    appidFilled: document.getElementById('in-appid').value.length > 0,
-    scrollH: document.documentElement.scrollHeight,
-  }))()`);
-  console.log('options after auth:', JSON.stringify(after));
-  await driver.screenshot('opt', '4-设置页-授权麦克风.png');
 
-  /* ---------- 截图 1-3：本地模拟 DeepSeek 页面 + 真实 content script ---------- */
-  const pageUrl = `http://127.0.0.1:${httpPort}/preview.html`;
-  await fetch(`http://127.0.0.1:${driver.dbgPort}/json/new?${encodeURIComponent(pageUrl)}`, { method: 'PUT' }).catch(() => {});
-  const pageTarget = await driver.findTarget((x) => x.type === 'page' && x.url.includes('preview.html'), 10000);
-  if (!pageTarget) throw new Error('找不到预览页目标');
-  await driver.attach('page', pageTarget);
-  await driver.send('page', 'Runtime.enable');
-  await driver.send('page', 'Page.enable');
-  await driver.setViewport('page');
-  for (let i = 0; i < 80; i++) {
-    const ready = await driver.evalJs('page', 'window.__DSV_READY === true && !!document.getElementById("dsv-inline-mic")');
-    if (ready) break;
-    await sleep(150);
+  /* ---------- 设置页（场景 4）：先开标签页并完成首次授权，后续主题仅刷新页面 ---------- */
+  async function openOptionsTab() {
+    await driver.evalJs('sw', 'chrome.tabs.create({ url: chrome.runtime.getURL("options.html"), active: true })');
+    const optTarget = await driver.findTarget((x) => x.type === 'page' && x.url.includes('options.html'), 10000);
+    if (!optTarget) throw new Error('找不到 options 页目标');
+    await driver.attach('opt', optTarget);
+    await driver.send('opt', 'Runtime.enable');
+    await driver.send('opt', 'Page.enable');
+    await driver.setViewport('opt');
   }
-  await sleep(700);
-  const idleState = await driver.evalJs('page', `(() => {
-    const b = document.getElementById('dsv-inline-mic');
-    const r = b ? b.getBoundingClientRect() : null;
-    return { inline: !!b, parentId: b && b.parentElement ? b.parentElement.id : '', rect: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null };
-  })()`);
-  console.log('idle state:', JSON.stringify(idleState));
-  await driver.screenshot('page', '1-空闲-输入框内麦克风.png');
 
-  // 点击麦克风开始录音
-  await driver.mouseClick('page', idleState.rect.x, idleState.rect.y);
-  let recordingText = '';
-  for (let i = 0; i < 100; i++) {
-    recordingText = await driver.evalJs('page', 'document.getElementById("fake-input").value');
-    const st = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
-    if (recordingText.includes('走走吧') && st && st.phase === 'recording') break;
-    await sleep(80);
+  async function waitOptionsReady() {
+    for (let i = 0; i < 60; i++) {
+      const ver = await driver.evalJs('opt', 'document.getElementById("version") ? document.getElementById("version").textContent : ""');
+      const st = await driver.evalJs('opt', 'document.getElementById("mic-status") ? document.getElementById("mic-status").textContent : ""');
+      if (ver === EXPECTED_VERSION_LABEL && st && !st.includes('检测中')) break;
+      await sleep(150);
+    }
   }
-  await sleep(500);
-  const recState = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
-  console.log('recording state:', JSON.stringify({ text: recordingText, phase: recState && recState.phase, capsule: recState && recState.capsuleHidden === false }));
-  await driver.screenshot('page', '2-录音中-声波胶囊-文字实时流入.png');
 
-  // Esc 取消，回到空闲
-  await driver.pressEscape('page');
-  for (let i = 0; i < 50; i++) {
-    const st = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
-    if (st && st.phase === 'idle' && st.sessionActive === false) break;
-    await sleep(100);
+  async function shootOptions(theme, prefix, first) {
+    await setConfig(theme);
+    if (first) {
+      await openOptionsTab();
+    } else {
+      await driver.send('opt', 'Page.navigate', { url: `chrome-extension://${extId}/options.html` });
+    }
+    await waitOptionsReady();
+    if (first) {
+      const before = await driver.evalJs('opt', `(() => ({
+        status: document.getElementById('mic-status').textContent,
+        cls: document.getElementById('mic-status').className,
+        btn: document.getElementById('btn-mic-auth').textContent,
+        desc: document.getElementById('mic-desc').textContent,
+      }))()`);
+      console.log('options before auth:', JSON.stringify(before));
+      // 用可见扩展页的真实鼠标点击「授权麦克风」，让页面进入“已授权 + 授权成功”状态（无头假麦克风会自动允许）
+      const authRect = await driver.evalJs('opt', '(() => { const r = document.getElementById("btn-mic-auth").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()');
+      await driver.mouseClick('opt', authRect.x, authRect.y);
+      for (let i = 0; i < 80; i++) {
+        const tip = await driver.evalJs('opt', 'document.getElementById("mic-tip").textContent || ""');
+        if (tip) break;
+        await sleep(100);
+      }
+      await sleep(350);
+      const after = await driver.evalJs('opt', `(() => ({
+        status: document.getElementById('mic-status').textContent,
+        cls: document.getElementById('mic-status').className,
+        btn: document.getElementById('btn-mic-auth').textContent,
+        tip: document.getElementById('mic-tip').textContent,
+        tipCls: document.getElementById('mic-tip').className,
+        appidFilled: document.getElementById('in-appid').value.length > 0,
+        scrollH: document.documentElement.scrollHeight,
+      }))()`);
+      console.log('options after auth:', JSON.stringify(after));
+    } else {
+      await sleep(350);
+    }
+    await driver.screenshot('opt', `${prefix}4-设置页-授权麦克风.png`);
   }
-  // 等「已取消」轻提示自动消失，右键设置面板截图更干净
-  await sleep(1500);
 
-  // 右键麦克风打开设置面板
-  const micRect2 = await driver.evalJs('page', '(() => { const r = document.getElementById("dsv-inline-mic").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()');
-  await driver.mouseClick('page', micRect2.x, micRect2.y, 'right');
-  for (let i = 0; i < 50; i++) {
-    const st = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
-    if (st && st.panelHidden === false && st.permText && !st.permText.includes('检测中')) break;
-    await sleep(120);
+  /* ---------- 本地模拟 DeepSeek 页面（场景 1/2/3）：首次开标签页，后续主题刷新页面 ---------- */
+  async function openPreviewTab(theme, first) {
+    const pageTheme = theme === 'light' ? 'light' : 'dark';
+    const url = `http://127.0.0.1:${httpPort}/preview.html?pageTheme=${pageTheme}`;
+    if (first) {
+      await fetch(`http://127.0.0.1:${driver.dbgPort}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }).catch(() => {});
+      const pageTarget = await driver.findTarget((x) => x.type === 'page' && x.url.includes('preview.html'), 10000);
+      if (!pageTarget) throw new Error('找不到预览页目标');
+      await driver.attach('page', pageTarget);
+      await driver.send('page', 'Runtime.enable');
+      await driver.send('page', 'Page.enable');
+      await driver.setViewport('page');
+    } else {
+      await driver.send('page', 'Page.navigate', { url });
+    }
+    for (let i = 0; i < 80; i++) {
+      const ready = await driver.evalJs('page', 'window.__DSV_READY === true && !!document.getElementById("dsv-inline-mic")');
+      if (ready) break;
+      await sleep(150);
+    }
+    await sleep(700);
   }
-  await sleep(400);
-  const panelState = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
-  console.log('panel state:', JSON.stringify({ panelHidden: panelState && panelState.panelHidden, permText: panelState && panelState.permText, permBtnText: panelState && panelState.permBtnText }));
-  await driver.screenshot('page', '3-设置面板.png');
+
+  async function shootPreviewScenes(prefix) {
+    const idleState = await driver.evalJs('page', `(() => {
+      const b = document.getElementById('dsv-inline-mic');
+      const r = b ? b.getBoundingClientRect() : null;
+      return { inline: !!b, parentId: b && b.parentElement ? b.parentElement.id : '', rect: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null };
+    })()`);
+    console.log('idle state:', JSON.stringify(idleState));
+    await driver.screenshot('page', `${prefix}1-空闲-输入框内麦克风.png`);
+
+    // 点击麦克风开始录音
+    await driver.mouseClick('page', idleState.rect.x, idleState.rect.y);
+    let recordingText = '';
+    for (let i = 0; i < 100; i++) {
+      recordingText = await driver.evalJs('page', 'document.getElementById("fake-input").value');
+      const st = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
+      if (recordingText.includes('走走吧') && st && st.phase === 'recording') break;
+      await sleep(80);
+    }
+    await sleep(500);
+    const recState = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
+    console.log('recording state:', JSON.stringify({ text: recordingText, phase: recState && recState.phase, capsule: recState && recState.capsuleHidden === false }));
+    await driver.screenshot('page', `${prefix}2-录音中-声波胶囊-文字实时流入.png`);
+
+    // Esc 取消，回到空闲
+    await driver.pressEscape('page');
+    for (let i = 0; i < 50; i++) {
+      const st = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
+      if (st && st.phase === 'idle' && st.sessionActive === false) break;
+      await sleep(100);
+    }
+    // 等「已取消」轻提示自动消失，右键设置面板截图更干净
+    await sleep(1500);
+
+    // 右键麦克风打开设置面板
+    const micRect2 = await driver.evalJs('page', '(() => { const r = document.getElementById("dsv-inline-mic").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()');
+    await driver.mouseClick('page', micRect2.x, micRect2.y, 'right');
+    for (let i = 0; i < 50; i++) {
+      const st = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
+      if (st && st.panelHidden === false && st.permText && !st.permText.includes('检测中')) break;
+      await sleep(120);
+    }
+    await sleep(400);
+    const panelState = await driver.evalJs('page', 'window.__dsvState ? window.__dsvState() : null');
+    console.log('panel state:', JSON.stringify({ panelHidden: panelState && panelState.panelHidden, permText: panelState && panelState.permText, permBtnText: panelState && panelState.permBtnText }));
+    await driver.screenshot('page', `${prefix}3-设置面板.png`);
+  }
+
+  /* ---------- 深色套图（主图） ---------- */
+  await shootOptions('dark', '', true);
+  await openPreviewTab('dark', true);
+  await shootPreviewScenes('');
+
+  /* ---------- 浅色套图（同界面浅色主题对照） ---------- */
+  await shootOptions('light', '浅色-', false);
+  await openPreviewTab('light', false);
+  await shootPreviewScenes('浅色-');
 } catch (e) {
   console.error('截图脚本出错:', e && e.stack || e);
   exitCode = 1;
